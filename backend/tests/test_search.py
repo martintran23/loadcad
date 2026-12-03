@@ -1,3 +1,6 @@
+import json
+from pathlib import Path
+
 import pytest
 
 from loadcad.materials.cards import get_card
@@ -8,6 +11,8 @@ from loadcad.search import (
     require_target,
     select_smallest,
 )
+
+STUDIES = Path(__file__).resolve().parents[1] / "studies"
 
 
 def _solved(thickness: float, fillet: float, volume: float, stress: float) -> dict:
@@ -89,3 +94,39 @@ def test_different_mesh_winners_stay_unconverged():
     assert compared["winners_match"] is False
     assert compared["mesh_converged"] is False
     assert compared["winners"] == [[4.0, 2.0], [8.0, 4.0]]
+
+
+def _load(name: str) -> dict:
+    return json.loads((STUDIES / name).read_text(encoding="utf-8"))
+
+
+def test_stored_phase3_search_matches_the_selector():
+    coarse = _load("phase3_size-5.json")
+    fine = _load("phase3_size-2.5.json")
+    compared = _load("phase3_comparison.json")
+    selections = {}
+    for payload in (coarse, fine):
+        assert len(payload["iterations"]) >= 3
+        for selection in payload["selections"]:
+            rebuilt = select_smallest(payload["iterations"], selection["target_safety_factor"])
+            rebuilt["element_size_mm"] = payload["element_size_mm"]
+            assert selection == rebuilt
+            selections[(payload["element_size_mm"], selection["target_safety_factor"])] = selection
+    low = selections[(5.0, 2.0)]
+    high = selections[(5.0, 100.0)]
+    assert low["target_met"] is True
+    assert low["winner"]["thickness_mm"] == 4.0
+    assert low["winner"]["fillet_radius_mm"] == 2.0
+    assert low["winner"]["volume_mm3"] == 13788.672587712816
+    assert low["mesh_converged"] is False
+    assert high["target_met"] is False
+    assert high["winner"] is None
+    assert high["statement"] == "target was not met"
+    assert fine_misses(selections[(2.5, 100.0)])
+    assert compared == compare_winners(low, selections[(2.5, 2.0)])
+    assert compared["winners_match"] is True
+    assert compared["mesh_converged"] is False
+
+
+def fine_misses(selection: dict) -> bool:
+    return selection["target_met"] is False and selection["statement"] == "target was not met"

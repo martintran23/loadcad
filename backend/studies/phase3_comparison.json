@@ -1,0 +1,20 @@
+{
+  "mesh_converged": false,
+  "winners_match": true,
+  "element_sizes_mm": [
+    5.0,
+    2.5
+  ],
+  "target_safety_factor": 2.0,
+  "winners": [
+    [
+      4.0,
+      2.0
+    ],
+    [
+      4.0,
+      2.0
+    ]
+  ],
+  "note": "mesh_converged is false. Neither winner is treated as independent of element size."
+}
