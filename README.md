@@ -2,9 +2,9 @@
 
 **Describe what a part needs to withstand. LoadCAD designs and simulates it.**
 
-**Status: pre-MVP. Phase 2 is a local structural estimate, not a product.**
+**Status: pre-MVP. Phase 3 is a recorded thickness and fillet search, not a product.**
 
-A project virtual environment can build one filleted L-bracket and one rectangular cantilever, mesh them at more than one size, and run CalculiX. The numbers are in [CONTEXT.md](CONTEXT.md). One aluminum bracket study stores an estimated safety factor for the unfiltered nodal peak. That study did not converge, and the cited aluminum yield is marked not for design. The factor is not a certification and not a validated design method.
+A project virtual environment can build one filleted L-bracket and one rectangular cantilever, mesh them at more than one size, run CalculiX, and compare a few thickness and fillet samples. The numbers are in [CONTEXT.md](CONTEXT.md). The search stores an estimated safety factor for the unfiltered nodal peak. That factor is not mesh-converged, the cited aluminum yield is marked not for design, and the result is the best sample that was run. It is not a certification and not a validated design method.
 
 The engineering source of truth for contributors and future coding sessions is [CONTEXT.md](CONTEXT.md). This README explains the product and the planned architecture. Where the two files disagree, `CONTEXT.md` wins until both are updated together.
 
@@ -193,11 +193,11 @@ Every future result screen and report needs to stay compatible with the followin
 
 | Item | State |
 | --- | --- |
-| Phase | 2 recorded. Pre-MVP. Phase 3 has not started |
+| Phase | 3 recorded. Pre-MVP. Phase 4 has not started |
 | Application source | `backend/` headless pipeline only. No API and no UI |
 | Dependencies | Project virtual environment and `backend/requirements.lock`. CalculiX binary under `tools/calculix/` |
-| CAD, mesh, or FEA runs | Phase 1 jobs under `artifacts/phase1/`. Phase 2 refinements under `artifacts/phase2/`, with the tables in `backend/studies/`. One unconverged aluminum safety factor |
-| Tests | 32 passed on 2026-11-24, including the two Phase 1 solver runs and the failure cases |
+| CAD, mesh, or FEA runs | Phase 1 jobs under `artifacts/phase1/`. Phase 2 refinements under `artifacts/phase2/`. Phase 3 search under `artifacts/phase3/`, with the tables in `backend/studies/`. Safety factors are unconverged |
+| Tests | 38 passed on 2026-12-03, including the two Phase 1 solver runs, the failure cases, and the stored search |
 | Hosted service | None |
 | License | Not selected |
 
@@ -210,8 +210,8 @@ Observed on the development machine during Phase 0: Windows, Python 3.12.6, Git 
 | 0 | README and context | Complete with this document |
 | 1 | Headless CAD, Gmsh, and CalculiX proof, including a beam benchmark | Recorded on 2026-11-23. See `CONTEXT.md` |
 | 2 | Material cards, restraints, result metrics, and mesh-refinement checks | Recorded on 2026-11-24. The stress metric is not mesh-converged |
-| 3 | Bounded search over thickness and fillet radius | Not approved. A converged metric is still missing |
-| 4 | FastAPI job orchestration and a SQLite index | The headless pipeline can be called as a function |
+| 3 | Bounded search over thickness and fillet radius | Recorded on 2026-12-03. The winner is not mesh-converged |
+| 4 | FastAPI job orchestration and a SQLite index | Not approved |
 | 5 | React and Three.js geometry and stress view | The API can return a completed job and its artifacts |
 | 6 | Export polish and supervised user testing | A person can run the local product flow |
 | 7 | Deployment and early customer validation | A local benchmark and a chosen license exist |
@@ -268,4 +268,4 @@ Running an unmodified GPL program as a separate process is the planned engineeri
 
 ## Further reading
 
-[CONTEXT.md](CONTEXT.md) contains the unit system, coordinate conventions, data models, solver pipeline, architecture decisions, test strategy, risks, and the Phase 1 and Phase 2 records.
+[CONTEXT.md](CONTEXT.md) contains the unit system, coordinate conventions, data models, solver pipeline, architecture decisions, test strategy, risks, and the Phase 1, Phase 2, and Phase 3 records.

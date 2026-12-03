@@ -1,0 +1,163 @@
+{
+  "model": "l_bracket_search",
+  "material_id": "aluminum_6061_t6",
+  "material_version": 1,
+  "element_size_mm": 2.5,
+  "fixed": {
+    "length_mm": 60.0,
+    "height_mm": 60.0,
+    "width_mm": 30.0,
+    "holes": [
+      {
+        "leg": "vertical",
+        "diameter_mm": 5.0,
+        "center_across_width_mm": 15.0,
+        "center_along_leg_mm": 40.0
+      },
+      {
+        "leg": "horizontal",
+        "diameter_mm": 5.0,
+        "center_across_width_mm": 15.0,
+        "center_along_leg_mm": 40.0
+      }
+    ],
+    "force_n": 100.0,
+    "direction": [
+      0.0,
+      0.0,
+      -1.0
+    ],
+    "restraint": "encastre_mounting_face",
+    "load_model": "normal_pressure"
+  },
+  "samples_mm": [
+    {
+      "thickness_mm": 4.0,
+      "fillet_radius_mm": 2.0
+    },
+    {
+      "thickness_mm": 5.0,
+      "fillet_radius_mm": 3.0
+    },
+    {
+      "thickness_mm": 8.0,
+      "fillet_radius_mm": 4.0
+    }
+  ],
+  "iterations": [
+    {
+      "material_id": "aluminum_6061_t6",
+      "material_version": 1,
+      "allowable_stress_mpa": 276.0,
+      "allowable_basis": "tensile_yield",
+      "decision_metric": "max_nodal_von_mises",
+      "decision_von_mises_mpa": 38.6490896067273,
+      "max_nodal_von_mises_mpa": 38.6490896067273,
+      "estimated_safety_factor": 7.141177264676349,
+      "elastic_assumption_exceeded": false,
+      "mesh_converged": false,
+      "restraint": "encastre_mounting_face",
+      "load_model": "normal_pressure",
+      "material_limitations": "These are Aluminum Association typical values. The same sheet says AA data are not for design. This is not an MMPDS A-basis or B-basis allowable, and the product form and thickness are not specified. Poisson's ratio was estimated by the sheet from similar alloys.",
+      "status": "completed",
+      "failure_code": null,
+      "thickness_mm": 4.0,
+      "fillet_radius_mm": 2.0,
+      "volume_mm3": 13788.672587712816,
+      "element_size_mm": 2.5,
+      "node_count": 10513,
+      "element_count": 5212,
+      "min_sicn": 0.027384450796686746,
+      "max_displacement_mm": 0.21065169823104396,
+      "mesh_convergence_note": "One element size is not a refinement study. mesh_converged is false.",
+      "disclaimer": "Simulated linear-elastic candidate under the stated assumptions. Not a certified, physically tested, or guaranteed-safe design."
+    },
+    {
+      "material_id": "aluminum_6061_t6",
+      "material_version": 1,
+      "allowable_stress_mpa": 276.0,
+      "allowable_basis": "tensile_yield",
+      "decision_metric": "max_nodal_von_mises",
+      "decision_von_mises_mpa": 23.040293747204462,
+      "max_nodal_von_mises_mpa": 23.040293747204462,
+      "estimated_safety_factor": 11.979013940891608,
+      "elastic_assumption_exceeded": false,
+      "mesh_converged": false,
+      "restraint": "encastre_mounting_face",
+      "load_model": "normal_pressure",
+      "material_limitations": "These are Aluminum Association typical values. The same sheet says AA data are not for design. This is not an MMPDS A-basis or B-basis allowable, and the product form and thickness are not specified. Poisson's ratio was estimated by the sheet from similar alloys.",
+      "status": "completed",
+      "failure_code": null,
+      "thickness_mm": 5.0,
+      "fillet_radius_mm": 3.0,
+      "volume_mm3": 17111.59295503332,
+      "element_size_mm": 2.5,
+      "node_count": 12576,
+      "element_count": 6769,
+      "min_sicn": 0.15056475954249293,
+      "max_displacement_mm": 0.1059448646182312,
+      "mesh_convergence_note": "One element size is not a refinement study. mesh_converged is false.",
+      "disclaimer": "Simulated linear-elastic candidate under the stated assumptions. Not a certified, physically tested, or guaranteed-safe design."
+    },
+    {
+      "material_id": "aluminum_6061_t6",
+      "material_version": 1,
+      "allowable_stress_mpa": 276.0,
+      "allowable_basis": "tensile_yield",
+      "decision_metric": "max_nodal_von_mises",
+      "decision_von_mises_mpa": 9.904019083661643,
+      "max_nodal_von_mises_mpa": 9.904019083661643,
+      "estimated_safety_factor": 27.867474574570313,
+      "elastic_assumption_exceeded": false,
+      "mesh_converged": false,
+      "restraint": "encastre_mounting_face",
+      "load_model": "normal_pressure",
+      "material_limitations": "These are Aluminum Association typical values. The same sheet says AA data are not for design. This is not an MMPDS A-basis or B-basis allowable, and the product form and thickness are not specified. Poisson's ratio was estimated by the sheet from similar alloys.",
+      "status": "completed",
+      "failure_code": null,
+      "thickness_mm": 8.0,
+      "fillet_radius_mm": 4.0,
+      "volume_mm3": 26668.849616210246,
+      "element_size_mm": 2.5,
+      "node_count": 17471,
+      "element_count": 10141,
+      "min_sicn": 0.17000669285655662,
+      "max_displacement_mm": 0.025155799851205904,
+      "mesh_convergence_note": "One element size is not a refinement study. mesh_converged is false.",
+      "disclaimer": "Simulated linear-elastic candidate under the stated assumptions. Not a certified, physically tested, or guaranteed-safe design."
+    }
+  ],
+  "selections": [
+    {
+      "target_safety_factor": 2.0,
+      "evaluated_count": 3,
+      "feasible_count": 3,
+      "mesh_converged": false,
+      "optimum_claim": "best evaluated sample, not a continuous global optimum",
+      "target_met": true,
+      "winner": {
+        "thickness_mm": 4.0,
+        "fillet_radius_mm": 2.0,
+        "volume_mm3": 13788.672587712816,
+        "estimated_safety_factor": 7.141177264676349,
+        "decision_von_mises_mpa": 38.6490896067273,
+        "max_nodal_von_mises_mpa": 38.6490896067273,
+        "element_size_mm": 2.5,
+        "mesh_converged": false
+      },
+      "statement": "smallest feasible volume among the evaluated samples",
+      "element_size_mm": 2.5
+    },
+    {
+      "target_safety_factor": 100.0,
+      "evaluated_count": 3,
+      "feasible_count": 0,
+      "mesh_converged": false,
+      "optimum_claim": "best evaluated sample, not a continuous global optimum",
+      "target_met": false,
+      "winner": null,
+      "statement": "target was not met",
+      "element_size_mm": 2.5
+    }
+  ]
+}

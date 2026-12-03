@@ -4,10 +4,10 @@ Persistent source of truth for contributors and future Cursor Agent sessions.
 
 | | |
 | --- | --- |
-| Last updated | 2026-11-24 |
-| Current phase | 2 — materials, metrics, and mesh refinement, recorded. Pre-MVP |
+| Last updated | 2026-12-03 |
+| Current phase | 3 — thickness and fillet search, recorded. Pre-MVP |
 | Implementation | Headless pipeline under `backend/`. No API, database, or UI |
-| Simulations run by this project | Phase 1 solves and the Phase 2 refinement studies in section 9. Not a validated design method |
+| Simulations run by this project | Phase 1 solves, the Phase 2 refinements, and the Phase 3 search in section 9. Not a validated design method |
 
 Read this file before changing architecture, dependencies, geometry, meshing, or solver behavior. Read [README.md](README.md) for the product summary. If a coding session discovers that this file is wrong, update it in the same session with the evidence, and label anything still unmeasured as an open question.
 
@@ -46,13 +46,13 @@ The planned product combines parametric CAD, automated meshing, linear finite-el
 
 ### Current phase
 
-Phase 0 was completed on 2026-11-22. Phase 1 was approved on 2026-11-23. Phase 2 was approved on 2026-11-24. Both are recorded in section 9. Phase 3 is not approved.
+Phase 0 was completed on 2026-11-22. Phase 1 was approved on 2026-11-23. Phase 2 was approved on 2026-11-24. Phase 3 was approved on 2026-12-03. All three are recorded in section 9. Phase 4 is not approved.
 
 ### Existing files
 
-Phase 0 added `README.md` and `CONTEXT.md`. Phase 1 added `backend/` (package, tests, and `requirements.lock`), `.gitignore`, and a gitignored CalculiX directory under `tools/calculix/`. Phase 2 added the material cards, the metric and safety-factor code, and the study tables in `backend/studies/`. Job output is under gitignored `artifacts/`. There is still no `LICENSE`, frontend, API package, or search package.
+Phase 0 added `README.md` and `CONTEXT.md`. Phase 1 added `backend/` (package, tests, and `requirements.lock`), `.gitignore`, and a gitignored CalculiX directory under `tools/calculix/`. Phase 2 added the material cards, the metric and safety-factor code, and the study tables in `backend/studies/`. Phase 3 added `backend/src/loadcad/search.py` and the search tables in `backend/studies/`. Job output is under gitignored `artifacts/`. There is still no `LICENSE`, frontend, or API package.
 
-`dev` contains the Phase 1 commits `b2414b6` and `28b272a`. Phase 2 is in the working tree and is not committed.
+Phase 3 is recorded on `dev`.
 
 ### Environment observed on 2026-11-22
 
@@ -85,12 +85,12 @@ The repository path contains a space. Q9 was checked on 2026-11-23. A one-tet `c
 - Cited cards for 6061-T6, Prusament PLA, and Prusament PETG. Only the aluminum card can be solved.
 - Beam and bracket refinement studies at 5, 2.5, and 1.25 mm, stored in `backend/studies/`. The bracket decision metric is `max_nodal_von_mises`. Its safety-factor record has `mesh_converged` false.
 - Rejection of a zero fillet before meshing, and classification of an unrestrained solid that still exits 0.
-- Automated tests for units, geometry, mesh order, face match, solver I/O, materials, the failure cases, the stored study, and the two Phase 1 solves. On 2026-11-24 the project environment passed 32 tests in 11.21 seconds. The earlier 22-test run remains the Phase 1 record.
+- A recorded thickness and fillet search. The target-2 winner is the smallest volume. The target-100 search says the target was not met. `mesh_converged` is false on both, including where the two mesh sizes pick the same sample.
+- Automated tests for units, geometry, mesh order, face match, solver I/O, materials, the failure cases, the stored studies, the search selector, and the two Phase 1 solves. On 2026-12-03 the project environment passed 38 tests in 13.17 seconds. The 32-test run on 2026-11-24 remains the Phase 2 record.
 
 ### Unimplemented functionality
 
-- A mesh-converged stress result. The Phase 2 factor is stored with `mesh_converged` false
-- Parameter search
+- A mesh-converged stress result. The Phase 2 factor and the Phase 3 search are stored with `mesh_converged` false
 - HTTP API, database, web UI, authentication, and deployment
 
 ### Known blockers
@@ -99,7 +99,7 @@ The repository path contains a space. Q9 was checked on 2026-11-23. A one-tet `c
 2. No stress convergence band is adopted. The bracket nodal peak rose on the last refinement. See section 9.
 3. Prusament PLA and PETG have no cited Poisson ratio, so those cards cannot be solved.
 4. The bracket reaction is still short of the 100 N load after the quadratic-area change. The shortfall is smaller than in Phase 1 and is not closed.
-5. No fillet radius has a stored stress result that flattens under refinement. Q11 has no minimum.
+5. No fillet radius has a stored stress result that flattens under refinement. The Phase 3 samples use radii 2, 3, and 4 mm, and the nodal peak rose when the mesh went from 5 mm to 2.5 mm. Q11 has no minimum.
 6. CalculiX, build123d, Gmsh, face match, and `C3D10` order were checked in Phase 1. Those Phase 0 blockers are not open.
 
 ## 3. Technical Architecture
@@ -473,7 +473,7 @@ Two different stress samples exist:
 | `*EL FILE` / `.frd` | Stress extrapolated to nodes and averaged across elements sharing a node | Contour display, and a candidate decision metric |
 | `*EL PRINT` / `.dat` | Integration-point stress | Audit metric, likely closer to the element formulation |
 
-The decision metric chosen on 2026-11-24 is `max_nodal_von_mises`, the maximum nodal von Mises stress with no face exclusion. Section 9 records why the excluded samples were not adopted. `mesh_converged` is false for that study. A solve that is not the stored bracket refinement still writes a null metric and a null safety factor.
+The decision metric chosen on 2026-11-24 is `max_nodal_von_mises`, the maximum nodal von Mises stress with no face exclusion. Section 9 records why the excluded samples were not adopted. `mesh_converged` is false for that study. A single solve outside a search still writes a null metric and a null safety factor. A search iteration names `max_nodal_von_mises` and sets `mesh_converged` false, because one element size is not a refinement study.
 
 If the decision metric exceeds the allowable stress, set `elastic_assumption_exceeded` to true. The linear stress field is then not the expected physical stress field. The ratio still indicates that the load is past the chosen first-yield or allowable check. It is not a collapse load, a reserve factor from a plastic analysis, or a prediction of ultimate failure.
 
@@ -1237,13 +1237,39 @@ The unrestrained model is one `C3D10` tetrahedron with 1 mm edges, a 1 N tip loa
 
 #### What Phase 2 does not claim
 
-The safety factor is one unconverged nodal peak divided into a typical tensile yield that the cited sheet says is not for design. Displacement of the cantilever is close to Timoshenko beam theory. Bracket stress is not converged. Printed cards cannot be solved. Phase 3 is not approved. README status stays pre-MVP.
+The safety factor is one unconverged nodal peak divided into a typical tensile yield that the cited sheet says is not for design. Displacement of the cantilever is close to Timoshenko beam theory. Bracket stress is not converged. Printed cards cannot be solved. README status stays pre-MVP.
 
 ### Phase 3: Parametric optimization
 
 **Goal:** Search thickness and fillet radius with the Phase 2 metric.
 
 **Exit criteria:** A recorded search of at least three evaluations stores every iteration, selects the smallest feasible volume when one exists, and says the target was missed when none exist. Changing the mesh density does not silently change the winner without the result showing `mesh_converged`.
+
+**Status:** Recorded on 2026-12-03. Three samples were solved at 5 mm and again at 2.5 mm. Target 2 has a winner. Target 100 was not met. The two mesh sizes select the same sample, and the stored comparison says `mesh_converged` is false. This is not a continuous optimum and not a certified design.
+
+The fixed geometry is the Phase 1 envelope: length 60 mm, height 60 mm, width 30 mm, the same two 5 mm holes, aluminum `aluminum_6061_t6` version 1, and 100 N in `(0, 0, -1)` on `horizontal_top`. The free samples, chosen before the runs, are thickness and fillet pairs `(4, 2)`, `(5, 3)`, and `(8, 4)` mm. `(5, 3)` is the Phase 1 bracket. Its 5 mm nodal peak, 19.853864631903914 MPa, and its 2.5 mm nodal peak, 23.040293747204462 MPa, match the Phase 2 rows for that geometry. The same CalculiX binary and `OMP_NUM_THREADS=1` were used. Every iteration uses `max_nodal_von_mises`. `elastic_assumption_exceeded` is false on every completed iteration. The highest stress in the grid is 38.6490896067273 MPa, below the 276 MPa allowable.
+
+| Thickness, fillet | Volume, mm³ | 5 mm nodal, MPa | 5 mm factor | 5 mm elements | 5 mm min SICN | 2.5 mm nodal, MPa | 2.5 mm factor | 2.5 mm elements | 2.5 mm min SICN |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 4 mm, 2 mm | 13788.672587712816 | 32.8610925104241 | 8.398990383915205 | 1855 | 0.10180515621855168 | 38.6490896067273 | 7.141177264676349 | 5212 | 0.027384450796686746 |
+| 5 mm, 3 mm | 17111.59295503332 | 19.853864631903914 | 13.901575593322287 | 1934 | 0.035646673132633255 | 23.040293747204462 | 11.979013940891608 | 6769 | 0.15056475954249293 |
+| 8 mm, 4 mm | 26668.849616210246 | 8.969006851178884 | 30.77263788283567 | 2357 | 0.015485035313807186 | 9.904019083661643 | 27.867474574570313 | 10141 | 0.17000669285655662 |
+
+Node counts at 5 mm are 3859, 3968, and 4591. Node counts at 2.5 mm are 10513, 12576, and 17471. Peak displacement at 5 mm is 0.20596624357770246 mm, 0.10347511935372701 mm, and 0.024614619420009535 mm. At 2.5 mm it is 0.21065169823104396 mm, 0.1059448646182312 mm, and 0.025155799851205904 mm. There is no SICN rejection threshold. The 5 mm mesh of the 8 mm by 4 mm sample has minimum SICN 0.015485035313807186, and that solve was kept.
+
+From 5 mm to 2.5 mm the nodal peak rose by relative 0.17613526070282506 on the 4 mm by 2 mm sample, 0.1604941493446146 on the 5 mm by 3 mm sample, and 0.10424924944280324 on the 8 mm by 4 mm sample.
+
+Target 2 makes all three samples feasible at both element sizes, because the lowest factor is 7.141177264676349. The smallest volume is 13788.672587712816 mm³, thickness 4 mm and fillet 2 mm. That is the winner at both sizes. Its factor is 8.398990383915205 at 5 mm and 7.141177264676349 at 2.5 mm. `mesh_converged` is false on the winner. The matching sample is not a converged ranking: the decision stress on that sample still rose.
+
+Target 100 makes none of the six solves feasible. The highest factor in the grid is 30.77263788283567. Both target-100 selections say `target was not met`, store a null winner, and set `mesh_converged` false. A missed target is a recorded outcome, not a solver failure. All six jobs completed.
+
+The comparison file `backend/studies/phase3_comparison.json` has `winners_match` true and `mesh_converged` false. The full iterations are in `backend/studies/phase3_size-5.json` and `backend/studies/phase3_size-2.5.json`. Job directories are under `artifacts/phase3/`.
+
+The result is the best of the three evaluated samples. It is not a minimum over the continuous thickness and fillet ranges. Radii 2, 3, and 4 mm were each solved at two sizes, and none of those peaks flattened, so Q11 remains open.
+
+#### What Phase 3 does not claim
+
+The search did not produce a mesh-converged safety factor. It did not search width, holes, material, or load. It did not add an API or a viewer. Phase 4 is not approved. README status stays pre-MVP.
 
 ### Phase 4: FastAPI orchestration
 
@@ -1412,7 +1438,7 @@ Future agents working on this repository follow these rules.
 
 ## 13. Next Actions
 
-Phase 1 was approved on 2026-11-23 and the checklist below was carried out. Phase 2 was approved on 2026-11-24 and its checklist follows. Phase 3 is not approved. Do not start the search, the API, or the UI without a new approval.
+Phase 1 was approved on 2026-11-23 and the checklist below was carried out. Phase 2 was approved on 2026-11-24 and its checklist follows. Phase 3 was approved on 2026-12-03 and its checklist follows. Phase 4 is not approved. Do not start the API or the UI without a new approval.
 
 1. Project virtual environment `.venv`, Python 3.12.6. Not the global interpreter.
 2. Direct packages: build123d, Gmsh, NumPy, meshio, and pytest, pinned in `backend/requirements.lock`. FastAPI, React, and a database were not added. SciPy and scikit-learn are present only because build123d depends on them. LoadCAD does not import them.
@@ -1443,16 +1469,26 @@ Phase 2 checklist, carried out on 2026-11-24:
 9. Q12 was checked with a horizontal hole at the 10.5 mm clearance. Exclusion was slightly unconservative at 2.5 mm and neutral at 1.25 mm.
 10. A zero fillet fails as `request_invalid` with no results file. An unrestrained tet exits 0 and is then classified `solver_failed` with no safety factor.
 11. This file and `README.md` updated from those runs.
-12. Stop. Do not start Phase 3.
+12. Stop.
 
-Remaining gaps, none of which authorize Phase 3 by themselves:
+Phase 3 checklist, carried out on 2026-12-03:
 
-- Bracket stress is still rising. `STRESS_RELATIVE_BAND` is unset on purpose.
+1. Search only thickness and fillet. Width, holes, material, restraint, and the 100 N load stayed at the Phase 1 values.
+2. Evaluate `(4, 2)`, `(5, 3)`, and `(8, 4)` mm at element sizes 5 mm and 2.5 mm. Every iteration is stored.
+3. Target 2 selects the smallest feasible volume: thickness 4 mm, fillet 2 mm, volume 13788.672587712816 mm³.
+4. Target 100 stores `target was not met` and a null winner.
+5. The 5 mm and 2.5 mm searches select the same sample. The comparison sets `mesh_converged` false, because the nodal peak on that sample rose by relative 0.17613526070282506.
+6. This file and `README.md` updated from those runs.
+7. Stop. Do not start Phase 4.
+
+Remaining gaps, none of which authorize Phase 4 by themselves:
+
+- Bracket stress is still rising. `STRESS_RELATIVE_BAND` is unset on purpose. The Phase 3 winner rose from 32.8610925104241 MPa at 5 mm to 38.6490896067273 MPa at 2.5 mm.
 - The 1.25 mm aluminum bracket reaction is still short by 0.01222320739569227 N.
-- Q11 has no minimum fillet for stable stress. Only radius 0 and radius 3 mm were exercised, and radius 3 mm did not converge.
+- Q11 has no minimum fillet for stable stress. Radii 0, 2, 3, and 4 mm were exercised. Radius 0 is rejected. The positive radii did not flatten.
 - Q10, the project license and the Gmsh distribution question, is still open.
 - PLA and PETG cannot be solved until a Poisson ratio for those products is cited.
-- The near-hole 1.25 mm mesh has minimum SICN 0.04338961420308473. No quality threshold rejected it.
+- The near-hole 1.25 mm mesh has minimum SICN 0.04338961420308473, and the Phase 3 8 mm by 4 mm mesh at 5 mm has minimum SICN 0.015485035313807186. No quality threshold rejected either.
 - `cadgmsh` was not tried. Direct STEP import remains the path that was run.
 
 ## Source notes from Phase 0
