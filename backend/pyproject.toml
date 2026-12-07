@@ -5,13 +5,15 @@ description = "Pre-MVP headless CAD, mesh, and linear-static FEA proof for an L-
 requires-python = ">=3.11"
 dependencies = [
     "build123d",
+    "fastapi",
     "gmsh",
     "meshio",
     "numpy",
+    "uvicorn",
 ]
 
 [project.optional-dependencies]
-dev = ["pytest"]
+dev = ["httpx", "pytest"]
 
 [build-system]
 requires = ["setuptools>=68"]

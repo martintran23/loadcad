@@ -40,7 +40,9 @@ class VolumeMesh:
 def _gmsh_session():
     import gmsh
 
-    gmsh.initialize()
+    # A worker thread cannot install a signal handler. Leaving this on also
+    # replaces the process SIGINT handler, which a library solve should not do.
+    gmsh.initialize(interruptible=False)
     try:
         gmsh.option.setNumber("General.Terminal", 0)
         gmsh.logger.start()

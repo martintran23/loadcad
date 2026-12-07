@@ -1,0 +1,155 @@
+"""Local FastAPI app. Bind it to 127.0.0.1. It is not a hosted service."""
+
+from __future__ import annotations
+
+import json
+import uuid
+from contextlib import asynccontextmanager
+from datetime import datetime, timezone
+from pathlib import Path
+
+from fastapi import FastAPI, HTTPException
+from fastapi.exceptions import RequestValidationError
+from fastapi.responses import FileResponse, JSONResponse
+
+from loadcad.api.db import JobIndex
+from loadcad.api.models import BeamRequestModel, DesignRequestModel
+from loadcad.api.worker import JobWorker
+from loadcad.geometry.bracket import BracketSpec, Hole, validate_bracket
+from loadcad.geometry.errors import GeometryError
+from loadcad.materials.cards import MaterialError, get_card
+from loadcad.paths import repo_root
+
+def _now() -> str:
+    return datetime.now(timezone.utc).isoformat()
+
+
+def _bracket_spec(request: DesignRequestModel) -> BracketSpec:
+    geometry = request.geometry
+    return BracketSpec(
+        length_mm=geometry.length_mm,
+        height_mm=geometry.height_mm,
+        width_mm=geometry.width_mm,
+        thickness_mm=geometry.thickness_mm,
+        fillet_radius_mm=geometry.fillet_radius_mm,
+        holes=tuple(
+            Hole(
+                hole.leg,
+                hole.diameter_mm,
+                hole.center_across_width_mm,
+                hole.center_along_leg_mm,
+            )
+            for hole in geometry.holes
+        ),
+    )
+
+
+def create_app(artifact_root: Path | None = None, db_path: Path | None = None) -> FastAPI:
+    root = artifact_root or (repo_root() / "artifacts" / "api" / "jobs")
+    database = db_path or (repo_root() / "artifacts" / "api" / "jobs.sqlite")
+    index = JobIndex(database)
+    worker = JobWorker(index)
+
+    @asynccontextmanager
+    async def lifespan(app: FastAPI):
+        root.mkdir(parents=True, exist_ok=True)
+        worker.start()
+        yield
+
+    app = FastAPI(title="LoadCAD", lifespan=lifespan)
+
+    @app.exception_handler(RequestValidationError)
+    async def reject_invalid_request(request, exc: RequestValidationError) -> JSONResponse:
+        # The default handler echoes `input`, and a non-finite value is not JSON.
+        return JSONResponse(status_code=422, content={"failure_code": "request_invalid"})
+
+    app.state.index = index
+    app.state.worker = worker
+    app.state.artifact_root = root
+
+    @app.get("/health")
+    def health() -> dict[str, str]:
+        return {"status": "ok"}
+
+    @app.post("/jobs/beam", status_code=202)
+    def submit_beam(request: BeamRequestModel) -> dict[str, str]:
+        payload = request.model_dump(mode="json")
+        payload["part_family"] = "rectangular_cantilever"
+        return _enqueue(app, "rectangular_cantilever", payload)
+
+    @app.post("/jobs", status_code=202)
+    def submit_bracket(request: DesignRequestModel) -> dict[str, str]:
+        try:
+            validate_bracket(_bracket_spec(request))
+            get_card(request.material_id).require_solvable()
+        except (GeometryError, MaterialError) as exc:
+            raise HTTPException(
+                status_code=422,
+                detail={"failure_code": exc.code, "message": str(exc)},
+            ) from exc
+        return _enqueue(app, "l_bracket", request.model_dump(mode="json"))
+
+    @app.get("/jobs/{job_id}")
+    def job_status(job_id: str) -> dict[str, object]:
+        row = _row(app, job_id)
+        return {
+            "job_id": row["job_id"],
+            "part_family": row["part_family"],
+            "status": row["status"],
+            "stage": row["stage"],
+            "failure_code": row["failure_code"],
+            "created_at": row["created_at"],
+            "finished_at": row["finished_at"],
+        }
+
+    @app.get("/jobs/{job_id}/artifacts/{kind}")
+    def download(job_id: str, kind: str) -> FileResponse:
+        if kind not in {"step", "results"}:
+            raise HTTPException(status_code=404, detail="unknown artifact")
+        row = _row(app, job_id)
+        if row["status"] != "completed":
+            raise HTTPException(
+                status_code=409,
+                detail={"status": row["status"], "failure_code": row["failure_code"]},
+            )
+        path = _artifact(Path(row["artifact_root"]), row["part_family"], kind)
+        if not path.is_file():
+            raise HTTPException(status_code=404, detail="artifact is missing")
+        media = "application/json" if kind == "results" else "application/step"
+        return FileResponse(path, media_type=media, filename=path.name)
+
+    return app
+
+
+def _enqueue(app: FastAPI, part_family: str, payload: dict[str, object]) -> dict[str, str]:
+    job_id = uuid.uuid4().hex
+    artifact_root = app.state.artifact_root / job_id
+    artifact_root.mkdir(parents=True, exist_ok=False)
+    app.state.index.insert(
+        job_id,
+        part_family,
+        json.dumps(payload),
+        str(artifact_root),
+        _now(),
+    )
+    app.state.worker.submit(job_id)
+    return {"job_id": job_id, "status": "created"}
+
+
+def _row(app: FastAPI, job_id: str):
+    if len(job_id) != 32 or any(character not in "0123456789abcdef" for character in job_id):
+        raise HTTPException(status_code=404, detail="job not found")
+    row = app.state.index.get(job_id)
+    if row is None:
+        raise HTTPException(status_code=404, detail="job not found")
+    return row
+
+
+def _artifact(root: Path, part_family: str, kind: str) -> Path:
+    if kind == "results":
+        return root / "results" / "results.json"
+    name = "beam.step" if part_family == "rectangular_cantilever" else "bracket.step"
+    return root / "geometry" / name
+
+
+app = create_app()
