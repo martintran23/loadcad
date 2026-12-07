@@ -5,14 +5,20 @@ import time
 import pytest
 from fastapi.testclient import TestClient
 
+import loadcad.api.app as api_app
 from loadcad.api.app import create_app
 from loadcad.paths import ccx_executable
 
 ccx = pytest.mark.skipif(ccx_executable() is None, reason="CalculiX ccx_static.exe is not available")
 
 
+def test_importing_the_api_does_not_build_the_default_app():
+    assert "app" not in vars(api_app)
+    assert api_app._default_app is None
+
+
 @pytest.fixture
-def client(tmp_path, monkeypatch):
+def client(tmp_path):
     application = create_app(tmp_path / "jobs", tmp_path / "jobs.sqlite")
     with TestClient(application) as http:
         yield http
@@ -77,6 +83,14 @@ def _wait(http: TestClient, job_id: str, timeout_s: float = 5.0) -> dict:
             return last
         time.sleep(0.02)
     raise AssertionError(last)
+
+
+def test_worker_stops_when_the_client_closes(tmp_path):
+    application = create_app(tmp_path / "jobs", tmp_path / "jobs.sqlite")
+    with TestClient(application):
+        thread = application.state.worker._thread
+        assert thread.is_alive()
+    assert not thread.is_alive()
 
 
 def test_bad_direction_and_nonfinite_input_do_not_start_the_solver(client, monkeypatch):

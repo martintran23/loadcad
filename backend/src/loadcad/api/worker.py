@@ -26,16 +26,30 @@ def _now() -> str:
 class JobWorker:
     def __init__(self, index: JobIndex) -> None:
         self._index = index
-        self._queue: queue.Queue[str] = queue.Queue()
+        self._queue: queue.Queue[str | None] = queue.Queue()
         self._thread = threading.Thread(target=self._loop, name="loadcad-job", daemon=True)
         self._started = False
+        self._closed = False
         self._start_lock = threading.Lock()
 
     def start(self) -> None:
         with self._start_lock:
-            if not self._started:
-                self._thread.start()
-                self._started = True
+            if self._closed or self._started:
+                return
+            self._thread.start()
+            self._started = True
+
+    def close(self) -> None:
+        thread: threading.Thread | None = None
+        with self._start_lock:
+            if self._closed:
+                return
+            self._closed = True
+            if self._started:
+                self._queue.put(None)
+                thread = self._thread
+        if thread is not None:
+            thread.join(timeout=30)
 
     def submit(self, job_id: str) -> None:
         self._queue.put(job_id)
@@ -44,6 +58,8 @@ class JobWorker:
         while True:
             job_id = self._queue.get()
             try:
+                if job_id is None:
+                    return
                 self._execute(job_id)
             except Exception as exc:
                 code = getattr(exc, "code", "solver_failed")

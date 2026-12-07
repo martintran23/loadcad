@@ -20,6 +20,19 @@ from loadcad.geometry.errors import GeometryError
 from loadcad.materials.cards import MaterialError, get_card
 from loadcad.paths import repo_root
 
+_default_app: FastAPI | None = None
+
+
+def __getattr__(name: str) -> FastAPI:
+    """Open the default database when uvicorn loads `app`, not on import."""
+    global _default_app
+    if name != "app":
+        raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
+    if _default_app is None:
+        _default_app = create_app()
+    return _default_app
+
+
 def _now() -> str:
     return datetime.now(timezone.utc).isoformat()
 
@@ -54,7 +67,11 @@ def create_app(artifact_root: Path | None = None, db_path: Path | None = None) -
     async def lifespan(app: FastAPI):
         root.mkdir(parents=True, exist_ok=True)
         worker.start()
-        yield
+        try:
+            yield
+        finally:
+            worker.close()
+            index.close()
 
     app = FastAPI(title="LoadCAD", lifespan=lifespan)
 
@@ -150,6 +167,3 @@ def _artifact(root: Path, part_family: str, kind: str) -> Path:
         return root / "results" / "results.json"
     name = "beam.step" if part_family == "rectangular_cantilever" else "bracket.step"
     return root / "geometry" / name
-
-
-app = create_app()

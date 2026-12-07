@@ -31,6 +31,10 @@ class JobIndex:
         )
         self._connection.commit()
 
+    def close(self) -> None:
+        with self._lock:
+            self._connection.close()
+
     def insert(
         self,
         job_id: str,
