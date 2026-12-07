@@ -144,6 +144,26 @@ def test_jobs_run_one_at_a_time(client, monkeypatch):
     assert state["max"] == 1
 
 
+def test_download_does_not_follow_a_stored_path_outside_the_job(client, tmp_path, monkeypatch):
+    decoy_root = tmp_path / "outside"
+    decoy = decoy_root / "geometry"
+    decoy.mkdir(parents=True)
+    (decoy / "beam.step").write_bytes(b"SECRET")
+    monkeypatch.setattr("loadcad.api.worker.run_beam", lambda root, spec=None: None)
+    job_id = client.post("/jobs/beam", json=_beam()).json()["job_id"]
+    assert _wait(client, job_id)["status"] == "completed"
+    index = client.app.state.index
+    with index._lock:
+        index._connection.execute(
+            "UPDATE jobs SET artifact_root = ? WHERE job_id = ?",
+            (str(decoy_root), job_id),
+        )
+        index._connection.commit()
+    response = client.get(f"/jobs/{job_id}/artifacts/step")
+    assert response.status_code == 404
+    assert b"SECRET" not in response.content
+
+
 def test_notes_stay_out_of_the_runner_arguments(client, monkeypatch):
     seen = []
 

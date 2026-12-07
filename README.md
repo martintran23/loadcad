@@ -197,7 +197,7 @@ Every future result screen and report needs to stay compatible with the followin
 | Application source | `backend/` pipeline plus `backend/src/loadcad/api/`. No UI |
 | Dependencies | Project virtual environment and `backend/requirements.lock`. CalculiX binary under `tools/calculix/` |
 | CAD, mesh, or FEA runs | Phase 1 jobs under `artifacts/phase1/`. Phase 2 refinements under `artifacts/phase2/`. Phase 3 search under `artifacts/phase3/`, with the tables in `backend/studies/`. The Phase 4 HTTP proof is one 40 mm beam, recorded in `CONTEXT.md`. Safety factors are unconverged, and a single API solve stores none |
-| Tests | 42 passed on 2026-12-06, in 22.42 s, including the Phase 1 solver runs, the failure cases, the stored studies, and one HTTP beam download |
+| Tests | 45 passed on 2026-12-06, in 28.22 s, including the Phase 1 solver runs, the failure cases, the stored studies, and one HTTP beam download |
 | Hosted service | None |
 | License | Not selected |
 

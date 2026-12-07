@@ -129,8 +129,9 @@ def create_app(artifact_root: Path | None = None, db_path: Path | None = None) -
                 status_code=409,
                 detail={"status": row["status"], "failure_code": row["failure_code"]},
             )
-        path = _artifact(Path(row["artifact_root"]), row["part_family"], kind)
-        if not path.is_file():
+        job_root = (app.state.artifact_root / job_id).resolve()
+        path = _artifact(job_root, str(row["part_family"]), kind).resolve()
+        if not path.is_relative_to(job_root) or not path.is_file():
             raise HTTPException(status_code=404, detail="artifact is missing")
         media = "application/json" if kind == "results" else "application/step"
         return FileResponse(path, media_type=media, filename=path.name)
