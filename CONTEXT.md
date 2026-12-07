@@ -4,10 +4,10 @@ Persistent source of truth for contributors and future Cursor Agent sessions.
 
 | | |
 | --- | --- |
-| Last updated | 2026-12-03 |
-| Current phase | 3 — thickness and fillet search, recorded. Pre-MVP |
-| Implementation | Headless pipeline under `backend/`. No API, database, or UI |
-| Simulations run by this project | Phase 1 solves, the Phase 2 refinements, and the Phase 3 search in section 9. Not a validated design method |
+| Last updated | 2026-12-06 |
+| Current phase | 4 — local HTTP API, recorded. Pre-MVP |
+| Implementation | FastAPI app under `backend/src/loadcad/api/`. SQLite job index. No UI |
+| Simulations run by this project | Phase 1 solves, the Phase 2 refinements, the Phase 3 search, and the Phase 4 HTTP beam in section 9. Not a validated design method |
 
 Read this file before changing architecture, dependencies, geometry, meshing, or solver behavior. Read [README.md](README.md) for the product summary. If a coding session discovers that this file is wrong, update it in the same session with the evidence, and label anything still unmeasured as an open question.
 
@@ -46,13 +46,11 @@ The planned product combines parametric CAD, automated meshing, linear finite-el
 
 ### Current phase
 
-Phase 0 was completed on 2026-11-22. Phase 1 was approved on 2026-11-23. Phase 2 was approved on 2026-11-24. Phase 3 was approved on 2026-12-03. All three are recorded in section 9. Phase 4 is not approved.
+Phase 0 was completed on 2026-11-22. Phase 1 was approved on 2026-11-23. Phase 2 was approved on 2026-11-24. Phase 3 was approved on 2026-12-03. Phase 4 was approved on 2026-12-06. All four are recorded in section 9. Phase 5 is not approved.
 
 ### Existing files
 
-Phase 0 added `README.md` and `CONTEXT.md`. Phase 1 added `backend/` (package, tests, and `requirements.lock`), `.gitignore`, and a gitignored CalculiX directory under `tools/calculix/`. Phase 2 added the material cards, the metric and safety-factor code, and the study tables in `backend/studies/`. Phase 3 added `backend/src/loadcad/search.py` and the search tables in `backend/studies/`. Job output is under gitignored `artifacts/`. There is still no `LICENSE`, frontend, or API package.
-
-Phase 3 is recorded on `dev`.
+Phase 0 added `README.md` and `CONTEXT.md`. Phase 1 added `backend/` (package, tests, and `requirements.lock`), `.gitignore`, and a gitignored CalculiX directory under `tools/calculix/`. Phase 2 added the material cards, the metric and safety-factor code, and the study tables in `backend/studies/`. Phase 3 added `backend/src/loadcad/search.py` and the search tables in `backend/studies/`. Phase 4 added `backend/src/loadcad/api/` and `backend/tests/test_api.py`. Job output is under gitignored `artifacts/`. There is still no `LICENSE` and no frontend.
 
 ### Environment observed on 2026-11-22
 
@@ -166,7 +164,7 @@ The API, once it exists, may only pass a validated `DesignRequest` into the same
 
 ### Planned repository structure
 
-Phase 1 created `backend/pyproject.toml`, `backend/requirements.lock`, `backend/src/loadcad/`, and flat test modules under `backend/tests/`. It did not create `materials/`, `optimization/`, `api/`, or `frontend/`. The test files are not split into the subfolders drawn below.
+Phase 1 created `backend/pyproject.toml`, `backend/requirements.lock`, `backend/src/loadcad/`, and flat test modules under `backend/tests/`. It did not create `materials/`, `optimization/`, `api/`, or `frontend/`. Phase 2 added `materials/`. Phase 3 added the search module. Phase 4 added `api/`. There is still no `frontend/`. The test files are not split into the subfolders drawn below.
 
 ```text
 loadcad/
@@ -235,6 +233,8 @@ created
 ```
 
 Any stage may instead go to `failed`. A search job may enter `iterating` between post-processing and completion. Cancellation, once an API exists, stops before the next stage and does not delete the logs already written.
+
+The Phase 4 HTTP status is coarser than this list. A job is `created`, then `solving` for the whole runner call, then `completed` or `failed`. The runner does not emit `validating`, `building_geometry`, `meshing`, or `postprocessing` as separate status values.
 
 `completed` means every requested stage finished and the results file was written. It does not mean the design met its safety-factor target. Target satisfaction is a field on the result.
 
@@ -555,7 +555,7 @@ The exclusion zone is an attempt to separate modeling artifacts at restraints an
 
 ## 6. Core Data Models
 
-These are conceptual records. Do not implement them until the phase that needs them. Names are the vocabulary later code should follow unless this section changes.
+These records are the vocabulary for the code. Phase 4 implements the design request, a separate beam request, job status, and download of the STEP file and results JSON. The status response omits `artifact_root`. JSON accepts `force_N`; the stored field name is `force_n`. A single solve still leaves `decision_metric` and `estimated_safety_factor` null. The HTTP API does not expose mesh metadata, optimization iterations, or the full artifact list.
 
 ### DesignRequest
 
@@ -1031,7 +1031,7 @@ A phase starts only when the previous phase's exit criteria are recorded in this
 | Item | Measured value |
 | --- | --- |
 | Python | 3.12.6, virtual environment `.venv`. Dependencies were not installed into the global interpreter |
-| Lockfile | `backend/requirements.lock`, a `pip freeze` of that environment with the editable `loadcad` line removed. Direct requirements are build123d 0.13.0, gmsh 4.15.2, meshio 5.3.5, numpy 2.5.5, and pytest 9.2.0. build123d pulled scipy 1.18.1 and scikit-learn 1.9.1. LoadCAD does not import them |
+| Lockfile | `backend/requirements.lock`, a `pip freeze` of that environment with the editable `loadcad` line removed. On 2026-11-23 the direct requirements were build123d 0.13.0, gmsh 4.15.2, meshio 5.3.5, numpy 2.5.5, and pytest 9.2.0. build123d pulled scipy 1.18.1 and scikit-learn 1.9.1. LoadCAD does not import them. Phase 4 regenerated the same file; the added packages are in the Phase 4 record |
 | Platform | `Windows-11-10.0.26300-SP0` |
 | `ccx` | `tools/calculix/dist/calculix_2.22_4win/ccx_static.exe`. The process banner, read from stdout because `job.dat` is only the `*NODE PRINT` table, is `CalculiX Version 2.22, Copyright(C) 1998-2024 Guido Dhondt`. The FRD header says `Version 2.22`. The same header reports compile time `Sun Aug  4 19:39:24     2024`. The log reports PaStiX 6.0.1. `OMP_NUM_THREADS=1` |
 | Checksums | Zip `https://www.dhondt.de/calculix_2.22_4win.zip` SHA-256 `a1f91281944c96d6cd914cc020421e8ae65973b3e15d055dc63a3e3e3066d281`. `ccx_static.exe` SHA-256 `a326dfb2efe888e35e2195da263761c0b646b10e452b8998f36ea38da612a277` |
@@ -1269,7 +1269,7 @@ The result is the best of the three evaluated samples. It is not a minimum over 
 
 #### What Phase 3 does not claim
 
-The search did not produce a mesh-converged safety factor. It did not search width, holes, material, or load. It did not add an API or a viewer. Phase 4 is not approved. README status stays pre-MVP.
+The search did not produce a mesh-converged safety factor. It did not search width, holes, material, or load. It did not add an API or a viewer. The API is the Phase 4 record below. README status stays pre-MVP.
 
 ### Phase 4: FastAPI orchestration
 
@@ -1277,9 +1277,44 @@ The search did not produce a mesh-converged safety factor. It did not search wid
 
 **In scope:** Pydantic models matching section 6, job status, artifact download, SQLite index, one-at-a-time execution, timeouts.
 
-**Out of scope:** Accounts, multi-tenant isolation beyond separate job folders, and cloud deployment.
+**Out of scope:** Accounts, multi-tenant isolation beyond separate job folders, cloud deployment, and the browser UI.
 
 **Exit criteria:** An HTTP client can submit the beam or bracket request, poll until completion or failure, and download the STEP file and results JSON. Invalid directions and non-finite numbers never start `ccx`.
+
+**Status:** Recorded on 2026-12-06. `TestClient` submitted one beam, polled until `completed`, and downloaded the STEP file and `results.json`. Invalid directions, non-finite numbers, a zero fillet, an unsolvable PLA card, an unknown field, and a non-null `search` each returned 422, and the patched runner was not called. This is not a new displacement benchmark and not a safety factor. Phase 5 is not approved.
+
+The app is `loadcad.api.app:app`. That name calls `create_app` the first time it is used, so importing the module does not open a database. Tests pass a temporary directory and a temporary SQLite file. The default paths are `artifacts/api/jobs` and `artifacts/api/jobs.sqlite`. The worker thread stops when the server shuts down. Both are under gitignored `artifacts/`. The status JSON is `job_id`, `part_family`, `status`, `stage`, `failure_code`, `created_at`, and `finished_at`. It does not include `artifact_root`. Downloads are `GET /jobs/{job_id}/artifacts/step` and `GET /jobs/{job_id}/artifacts/results`. The file is read from the server directory for that job id. The path stored in SQLite is not used for the response. The job id is a 32-character hex UUID. User notes are stored in the SQLite request JSON. The beam results text from the run below does not contain the note `benchmark note`, and a fake bracket runner did not receive the note `do not put this in the deck`.
+
+`POST /jobs` accepts only `part_family` `l_bracket` with `search` null. Geometry is checked with `validate_bracket`, and the material card must pass `require_solvable()`, before the job is inserted. `POST /jobs/beam` is the rectangular cantilever, not a second product family. Direction must already satisfy `require_phase1_force_direction`. The bracket element size is the server constant 5.0 mm. The beam element size must be from 1 mm through 20 mm. No HTTP bracket solve was run. The existing runner timeouts remain 600 s for a beam and 900 s for a bracket. One worker thread pulls job ids from a queue, so a second job stays queued while the first runner call is active. That overlap was measured with a fake runner: the maximum number of active calls was 1. It was not measured with two `ccx` processes.
+
+Gmsh's default `initialize()` installs a `SIGINT` handler, and Python refuses that call off the main thread. The worker is a thread, so `meshing/gmsh_mesh.py` now calls `gmsh.initialize(interruptible=False)`. The mesh algorithm is unchanged. The full suite after that change is the test count below.
+
+The measured HTTP job is not the Phase 1 200 mm beam. The body was length 40 mm, width 10 mm, height 10 mm, force 100 N, element size 8 mm, and direction `(0, 0, -1)`. The request did not send a modulus. The runner used the existing `BeamSpec` defaults, 210000 MPa and Poisson 0.3. Job `661c9eb4cf98494880d20e67ae58e2d6` was created at `2026-12-07T05:52:46.252406+00:00` and finished at `2026-12-07T05:52:55.027467+00:00`. Status `completed`, `failure_code` null. The STEP response was `application/step` and the body contained `MILLI`. The results JSON stored:
+
+| Field | Stored value |
+| --- | --- |
+| `solver_status` | `completed` |
+| `node_count` | 298 |
+| `element_count` | 121 |
+| `min_sicn` | 0.6267108977688276 |
+| `tip_node` | 110 |
+| `tip_downward_deflection_mm` | 0.0124007 |
+| `error_vs_euler_bernoulli` | 0.017244921875000024 |
+| `error_vs_timoshenko` | -0.030040598927294344 |
+| `max_nodal_von_mises_mpa` | 22.87831838888783 |
+| `decision_metric` | null |
+| `estimated_safety_factor` | null |
+| `ccx_version` | CalculiX Version 2.22, Copyright(C) 1998-2024 Guido Dhondt |
+
+Those relative errors belong to this 8 mm mesh. They are not a pass band, and they do not replace the Phase 1 or Phase 2 beam tables.
+
+Packages added in the project virtual environment, then written to `backend/requirements.lock` with the editable `loadcad` line omitted: fastapi 0.165.2, pydantic 2.14.4, pydantic_core 2.50.5, starlette 1.10.0, uvicorn 0.55.0, httpx 0.29.0, httpcore 1.0.9, anyio 4.16.0. fastapi 0.165.2 also installed opentelemetry-api 1.46.1. LoadCAD does not import it. Direct requirements in `backend/pyproject.toml` are now build123d, fastapi, gmsh, meshio, numpy, and uvicorn. The dev extra is httpx and pytest. `TestClient` printed a `StarletteDeprecationWarning` that `httpx` with `starlette.testclient` is deprecated in favor of `httpx2`. The suite still passed with httpx 0.29.0. `httpx2` was not installed.
+
+On 2026-12-06, `.\.venv\Scripts\python.exe -m pytest backend\tests --tb=line` reported 42 passed and 1 warning in 22.42 s. The run includes the Phase 1 solver tests, the failure cases, the stored Phase 2 and Phase 3 studies, and the API tests, including the beam download above. After the worker shutdown and the download-path fix, the same command reported 45 passed and 1 warning in 28.22 s.
+
+#### What Phase 4 does not claim
+
+The API does not search thickness or fillet. A single bracket solve, if one is submitted later, still goes through `run_bracket` and still stores a null decision metric and a null safety factor. No HTTP bracket was solved in this phase. The one-at-a-time check used a fake runner. Accounts, cloud hosting, and the viewer were not added. README status stays pre-MVP.
 
 ### Phase 5: React and Three.js visualization
 
@@ -1438,7 +1473,7 @@ Future agents working on this repository follow these rules.
 
 ## 13. Next Actions
 
-Phase 1 was approved on 2026-11-23 and the checklist below was carried out. Phase 2 was approved on 2026-11-24 and its checklist follows. Phase 3 was approved on 2026-12-03 and its checklist follows. Phase 4 is not approved. Do not start the API or the UI without a new approval.
+Phase 1 was approved on 2026-11-23 and the checklist below was carried out. Phase 2 was approved on 2026-11-24 and its checklist follows. Phase 3 was approved on 2026-12-03 and its checklist follows. Phase 4 was approved on 2026-12-06 and its checklist follows. Phase 5 is not approved. Do not start the UI without a new approval.
 
 1. Project virtual environment `.venv`, Python 3.12.6. Not the global interpreter.
 2. Direct packages: build123d, Gmsh, NumPy, meshio, and pytest, pinned in `backend/requirements.lock`. FastAPI, React, and a database were not added. SciPy and scikit-learn are present only because build123d depends on them. LoadCAD does not import them.
@@ -1479,9 +1514,19 @@ Phase 3 checklist, carried out on 2026-12-03:
 4. Target 100 stores `target was not met` and a null winner.
 5. The 5 mm and 2.5 mm searches select the same sample. The comparison sets `mesh_converged` false, because the nodal peak on that sample rose by relative 0.17613526070282506.
 6. This file and `README.md` updated from those runs.
-7. Stop. Do not start Phase 4.
+7. Stop.
 
-Remaining gaps, none of which authorize Phase 4 by themselves:
+Phase 4 checklist, carried out on 2026-12-06:
+
+1. Pydantic requests for the L-bracket and the benchmark beam. Extra fields are rejected. `search` must be null. Directions and non-finite numbers fail before a job is inserted.
+2. SQLite index of job id, status, stage, failure code, request JSON, artifact path, and timestamps. Mesh bytes stay in the job directory. The client status omits the artifact path.
+3. One worker thread runs `run_beam` or `run_bracket`. Gmsh is initialized with `interruptible=False` so that call works off the main thread.
+4. `TestClient` downloaded the 40 mm beam STEP file and results JSON recorded in section 9. `decision_metric` and `estimated_safety_factor` are null.
+5. Invalid direction, NaN, Infinity, a zero fillet, PLA, an unknown field, and a non-null search returned 422 without calling the runner.
+6. This file and `README.md` updated from that run and from `42 passed` in 22.42 s.
+7. Stop. Do not start Phase 5.
+
+Remaining gaps, none of which authorize Phase 5 by themselves:
 
 - Bracket stress is still rising. `STRESS_RELATIVE_BAND` is unset on purpose. The Phase 3 winner rose from 32.8610925104241 MPa at 5 mm to 38.6490896067273 MPa at 2.5 mm.
 - The 1.25 mm aluminum bracket reaction is still short by 0.01222320739569227 N.
