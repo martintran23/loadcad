@@ -2,12 +2,16 @@ import json
 import threading
 import time
 
+import numpy as np
 import pytest
 from fastapi.testclient import TestClient
 
 import loadcad.api.app as api_app
 from loadcad.api.app import create_app
+from loadcad.jobs.store import prepare_job, result_record, write_json
 from loadcad.paths import ccx_executable
+from loadcad.solver.deck import write_deck
+from loadcad.solver.runner import SolverFailure
 
 ccx = pytest.mark.skipif(ccx_executable() is None, reason="CalculiX ccx_static.exe is not available")
 
@@ -177,6 +181,70 @@ def test_notes_stay_out_of_the_runner_arguments(client, monkeypatch):
     text = repr(seen)
     assert "do not put this in the deck" not in text
     assert seen[0][1]["material_id"] == "aluminum_6061_t6"
+
+
+def _write_tiny_solve(root, spec=None):
+    paths = prepare_job(root)
+    nodes = {
+        1: np.array([0.0, 0.0, 0.0]),
+        2: np.array([1.0, 0.0, 0.0]),
+        3: np.array([0.0, 1.0, 0.0]),
+        4: np.array([0.0, 0.0, 1.0]),
+    }
+    for offset, (left, right) in enumerate(((1, 2), (2, 3), (3, 1), (1, 4), (2, 4), (3, 4)), start=5):
+        nodes[offset] = 0.5 * (nodes[left] + nodes[right])
+    write_deck(paths["solver"] / "job.inp", nodes, {1: list(range(1, 11))}, fixed_nodes=[1])
+    lines = [
+        " -4  STRESS      6    1",
+        " -5  SXX         1    1    1    0",
+        " -5  SYY         1    1    2    0",
+        " -5  SZZ         1    1    3    0",
+        " -5  SXY         1    1    4    0",
+        " -5  SYZ         1    1    5    0",
+        " -5  SZX         1    1    6    0",
+    ]
+    for node_id in (1, 2, 3, 4):
+        lines.append(f" -1 {node_id} 2 0 0 0 0 0")
+    lines.append(" -3")
+    (paths["solver"] / "job.frd").write_text("\n".join(lines), encoding="ascii")
+    write_json(
+        paths["results"] / "results.json",
+        result_record(
+            solver_status="completed",
+            max_nodal_von_mises_mpa=2.0,
+            material_note="Benchmark modulus only. Not an approved material card.",
+        ),
+    )
+
+
+def test_preview_downloads_server_nodal_values(client, monkeypatch):
+    monkeypatch.setattr("loadcad.api.worker.run_beam", _write_tiny_solve)
+    job_id = client.post("/jobs/beam", json=_beam()).json()["job_id"]
+    assert _wait(client, job_id)["status"] == "completed"
+    preview = client.get(f"/jobs/{job_id}/artifacts/preview")
+    assert preview.status_code == 200
+    body = preview.json()
+    assert body["nodal_von_mises_mpa"] == [2.0, 2.0, 2.0, 2.0]
+    assert body["scalar_unit"] == "MPa"
+    assert body["stored_iteration_count"] == 0
+    assert "estimated_safety_factor" not in body
+    results = client.get(f"/jobs/{job_id}/artifacts/results").json()
+    assert results["estimated_safety_factor"] is None
+    assert results["disclaimer"].startswith("Simulated linear-elastic candidate")
+
+
+def test_failed_job_does_not_return_a_plot(client, monkeypatch):
+    def fail(root, spec=None):
+        raise SolverFailure("solver_failed", "mesh rejected")
+
+    monkeypatch.setattr("loadcad.api.worker.run_beam", fail)
+    job_id = client.post("/jobs/beam", json=_beam()).json()["job_id"]
+    status = _wait(client, job_id)
+    assert status["status"] == "failed"
+    assert status["failure_code"] == "solver_failed"
+    preview = client.get(f"/jobs/{job_id}/artifacts/preview")
+    assert preview.status_code == 409
+    assert preview.json()["detail"]["failure_code"] == "solver_failed"
 
 
 @ccx

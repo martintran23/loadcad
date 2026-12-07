@@ -10,6 +10,7 @@ from pathlib import Path
 
 from fastapi import FastAPI, HTTPException
 from fastapi.exceptions import RequestValidationError
+from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, JSONResponse
 
 from loadcad.api.db import JobIndex
@@ -19,6 +20,7 @@ from loadcad.geometry.bracket import BracketSpec, Hole, validate_bracket
 from loadcad.geometry.errors import GeometryError
 from loadcad.materials.cards import MaterialError, get_card
 from loadcad.paths import repo_root
+from loadcad.postprocess.preview import write_preview_mesh
 
 _default_app: FastAPI | None = None
 
@@ -74,6 +76,12 @@ def create_app(artifact_root: Path | None = None, db_path: Path | None = None) -
             index.close()
 
     app = FastAPI(title="LoadCAD", lifespan=lifespan)
+    app.add_middleware(
+        CORSMiddleware,
+        allow_origins=["http://127.0.0.1:5173", "http://localhost:5173"],
+        allow_methods=["GET", "POST"],
+        allow_headers=["Content-Type"],
+    )
 
     @app.exception_handler(RequestValidationError)
     async def reject_invalid_request(request, exc: RequestValidationError) -> JSONResponse:
@@ -121,7 +129,7 @@ def create_app(artifact_root: Path | None = None, db_path: Path | None = None) -
 
     @app.get("/jobs/{job_id}/artifacts/{kind}")
     def download(job_id: str, kind: str) -> FileResponse:
-        if kind not in {"step", "results"}:
+        if kind not in {"step", "results", "preview"}:
             raise HTTPException(status_code=404, detail="unknown artifact")
         row = _row(app, job_id)
         if row["status"] != "completed":
@@ -130,10 +138,21 @@ def create_app(artifact_root: Path | None = None, db_path: Path | None = None) -
                 detail={"status": row["status"], "failure_code": row["failure_code"]},
             )
         job_root = (app.state.artifact_root / job_id).resolve()
-        path = _artifact(job_root, str(row["part_family"]), kind).resolve()
+        if kind == "preview":
+            path = (job_root / "results" / "preview_mesh.json").resolve()
+            if not path.is_file():
+                try:
+                    write_preview_mesh(job_root, path)
+                except (OSError, ValueError) as exc:
+                    raise HTTPException(
+                        status_code=404,
+                        detail={"failure_code": "result_unreadable"},
+                    ) from exc
+        else:
+            path = _artifact(job_root, str(row["part_family"]), kind).resolve()
         if not path.is_relative_to(job_root) or not path.is_file():
             raise HTTPException(status_code=404, detail="artifact is missing")
-        media = "application/json" if kind == "results" else "application/step"
+        media = "application/step" if kind == "step" else "application/json"
         return FileResponse(path, media_type=media, filename=path.name)
 
     return app

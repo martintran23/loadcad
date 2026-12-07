@@ -4,10 +4,10 @@ Persistent source of truth for contributors and future Cursor Agent sessions.
 
 | | |
 | --- | --- |
-| Last updated | 2026-12-06 |
-| Current phase | 4 — local HTTP API, recorded. Pre-MVP |
-| Implementation | FastAPI app under `backend/src/loadcad/api/`. SQLite job index. No UI |
-| Simulations run by this project | Phase 1 solves, the Phase 2 refinements, the Phase 3 search, and the Phase 4 HTTP beam in section 9. Not a validated design method |
+| Last updated | 2026-12-07 |
+| Current phase | 5 — local viewer, recorded. Pre-MVP |
+| Implementation | FastAPI app under `backend/src/loadcad/api/` and the React viewer in `frontend/` |
+| Simulations run by this project | Phase 1 solves, the Phase 2 refinements, the Phase 3 search, the Phase 4 HTTP beam, and the Phase 5 viewer beam in section 9. Not a validated design method |
 
 Read this file before changing architecture, dependencies, geometry, meshing, or solver behavior. Read [README.md](README.md) for the product summary. If a coding session discovers that this file is wrong, update it in the same session with the evidence, and label anything still unmeasured as an open question.
 
@@ -46,11 +46,11 @@ The planned product combines parametric CAD, automated meshing, linear finite-el
 
 ### Current phase
 
-Phase 0 was completed on 2026-11-22. Phase 1 was approved on 2026-11-23. Phase 2 was approved on 2026-11-24. Phase 3 was approved on 2026-12-03. Phase 4 was approved on 2026-12-06. All four are recorded in section 9. Phase 5 is not approved.
+Phase 0 was completed on 2026-11-22. Phase 1 was approved on 2026-11-23. Phase 2 was approved on 2026-11-24. Phase 3 was approved on 2026-12-03. Phase 4 was approved on 2026-12-06. Phase 5 was approved on 2026-12-07. All five are recorded in section 9. Phase 6 is not approved.
 
 ### Existing files
 
-Phase 0 added `README.md` and `CONTEXT.md`. Phase 1 added `backend/` (package, tests, and `requirements.lock`), `.gitignore`, and a gitignored CalculiX directory under `tools/calculix/`. Phase 2 added the material cards, the metric and safety-factor code, and the study tables in `backend/studies/`. Phase 3 added `backend/src/loadcad/search.py` and the search tables in `backend/studies/`. Phase 4 added `backend/src/loadcad/api/` and `backend/tests/test_api.py`. Job output is under gitignored `artifacts/`. There is still no `LICENSE` and no frontend.
+Phase 0 added `README.md` and `CONTEXT.md`. Phase 1 added `backend/` (package, tests, and `requirements.lock`), `.gitignore`, and a gitignored CalculiX directory under `tools/calculix/`. Phase 2 added the material cards, the metric and safety-factor code, and the study tables in `backend/studies/`. Phase 3 added `backend/src/loadcad/search.py` and the search tables in `backend/studies/`. Phase 4 added `backend/src/loadcad/api/` and `backend/tests/test_api.py`. Phase 5 added `frontend/`. Job output is under gitignored `artifacts/`. There is still no `LICENSE`.
 
 ### Environment observed on 2026-11-22
 
@@ -1281,7 +1281,7 @@ The search did not produce a mesh-converged safety factor. It did not search wid
 
 **Exit criteria:** An HTTP client can submit the beam or bracket request, poll until completion or failure, and download the STEP file and results JSON. Invalid directions and non-finite numbers never start `ccx`.
 
-**Status:** Recorded on 2026-12-06. `TestClient` submitted one beam, polled until `completed`, and downloaded the STEP file and `results.json`. Invalid directions, non-finite numbers, a zero fillet, an unsolvable PLA card, an unknown field, and a non-null `search` each returned 422, and the patched runner was not called. This is not a new displacement benchmark and not a safety factor. Phase 5 is not approved.
+**Status:** Recorded on 2026-12-06. `TestClient` submitted one beam, polled until `completed`, and downloaded the STEP file and `results.json`. Invalid directions, non-finite numbers, a zero fillet, an unsolvable PLA card, an unknown field, and a non-null `search` each returned 422, and the patched runner was not called. This is not a new displacement benchmark and not a safety factor. The viewer is recorded in Phase 5.
 
 The app is `loadcad.api.app:app`. That name calls `create_app` the first time it is used, so importing the module does not open a database. Tests pass a temporary directory and a temporary SQLite file. The default paths are `artifacts/api/jobs` and `artifacts/api/jobs.sqlite`. The worker thread stops when the server shuts down. Both are under gitignored `artifacts/`. The status JSON is `job_id`, `part_family`, `status`, `stage`, `failure_code`, `created_at`, and `finished_at`. It does not include `artifact_root`. Downloads are `GET /jobs/{job_id}/artifacts/step` and `GET /jobs/{job_id}/artifacts/results`. The file is read from the server directory for that job id. The path stored in SQLite is not used for the response. The job id is a 32-character hex UUID. User notes are stored in the SQLite request JSON. The beam results text from the run below does not contain the note `benchmark note`, and a fake bracket runner did not receive the note `do not put this in the deck`.
 
@@ -1314,7 +1314,7 @@ On 2026-12-06, `.\.venv\Scripts\python.exe -m pytest backend\tests --tb=line` re
 
 #### What Phase 4 does not claim
 
-The API does not search thickness or fillet. A single bracket solve, if one is submitted later, still goes through `run_bracket` and still stores a null decision metric and a null safety factor. No HTTP bracket was solved in this phase. The one-at-a-time check used a fake runner. Accounts, cloud hosting, and the viewer were not added. README status stays pre-MVP.
+The API does not search thickness or fillet. A single bracket solve, if one is submitted later, still goes through `run_bracket` and still stores a null decision metric and a null safety factor. No HTTP bracket was solved in this phase. The one-at-a-time check used a fake runner. Accounts and cloud hosting were not added. The viewer is the Phase 5 record below. README status stays pre-MVP.
 
 ### Phase 5: React and Three.js visualization
 
@@ -1323,6 +1323,24 @@ The API does not search thickness or fillet. A single bracket solve, if one is s
 **In scope:** Local web app, orbit controls, a color scale with units, the assumptions and disclaimer beside the number, and a before/after view only when two stored iterations exist.
 
 **Exit criteria:** A person can run a local job from the UI and see a stress coloring that uses server-supplied nodal values. The page remains usable for a failed job by showing the failure code instead of a plot. Desktop layout is the target; a narrow viewport is checked so the disclaimer is not clipped away.
+
+**Status:** Recorded on 2026-12-07. The page at `http://127.0.0.1:5173` submitted the same 40 mm cantilever used for the Phase 4 HTTP proof, polled the API on `http://127.0.0.1:8000`, and drew the server preview. A sideways direction showed `request_invalid` and no plot. No bracket was run from the page. Phase 6 is not approved.
+
+The viewer is `frontend/`. Node v22.16.0 and npm 10.9.2 installed it. `npm ls --depth=0` reported react 19.3.1, react-dom 19.3.1, three 0.182.0, @react-three/fiber 9.8.2, @react-three/drei 10.7.9, vite 7.3.8, tailwindcss 4.3.5, and typescript 5.9.3. The pins are `frontend/package-lock.json`. The API allows the viewer origins `http://127.0.0.1:5173` and `http://localhost:5173` only.
+
+`GET /jobs/{job_id}/artifacts/preview` builds `results/preview_mesh.json` from the CalculiX deck and the FRD stress block. The scalar is `nodal_von_mises_mpa`, in MPa, using the same von Mises function as the result record. The page colors that array. It does not compute a second stress or a safety factor. Corner faces that belong to two elements are omitted. `stored_iteration_count` is the number of `iterations/*/results/results.json` files. The page shows a before/after note only when that count is at least 2.
+
+Job `c49758c2d4b643f49b63e66eeecca0bc` was created at `2026-12-07T20:32:47.783467+00:00` and finished at `2026-12-07T20:33:06.462582+00:00`. The request was length 40 mm, width 10 mm, height 10 mm, force 100 N, element size 8 mm, and direction `(0, 0, -1)`. The stored result matches the Phase 4 HTTP proof: 298 nodes, 121 elements, tip deflection 0.0124007 mm, nodal peak 22.87831838888783 MPa, `decision_metric` null, and `estimated_safety_factor` null. The disclaimer in the result is the section 5 sentence. The preview has 60 surface positions and 116 triangles. Its surface minimum is 0.851570094434923 MPa and its surface maximum is 22.87831838888783 MPa. `stored_iteration_count` is 0.
+
+The completed page text included that peak, `Decision metric not stored`, `Safety factor not stored`, the color-scale ends `0.851570094434923 MPa` and `22.87831838888783 MPa`, and the full disclaimer. A canvas was present. The comparison control was absent. After the direction was changed to `(1, 0, 0)`, the page status was `failed`, the text was `Failure code: request_invalid`, and the canvas was gone.
+
+At a 390 CSS-pixel width the disclaimer box was 358 by 60 CSS pixels, from x 16 to 374, with `overflow: visible` and equal client and scroll heights, so the sentence was not clipped. At 1280 CSS pixels the page grid was `352px 913px`. That desktop check was the failed-direction state: the failure code was visible and there was no canvas. A screenshot was not captured because the IDE browser window was hidden.
+
+On 2026-12-07, `.\.venv\Scripts\python.exe -m pytest backend\tests --tb=line` reported 50 passed and 1 warning in 19.82 s.
+
+#### What Phase 5 does not claim
+
+The colors are the stored nodal field on the outer corner triangles. They are not a new analysis, not a converged stress, and not a safety factor. No bracket was opened in the viewer. Two stored iterations were not present, so no before/after pair was shown. README status stays pre-MVP.
 
 ### Phase 6: Export workflows and user testing
 
@@ -1473,7 +1491,7 @@ Future agents working on this repository follow these rules.
 
 ## 13. Next Actions
 
-Phase 1 was approved on 2026-11-23 and the checklist below was carried out. Phase 2 was approved on 2026-11-24 and its checklist follows. Phase 3 was approved on 2026-12-03 and its checklist follows. Phase 4 was approved on 2026-12-06 and its checklist follows. Phase 5 is not approved. Do not start the UI without a new approval.
+Phase 1 was approved on 2026-11-23 and the checklist below was carried out. Phase 2 was approved on 2026-11-24 and its checklist follows. Phase 3 was approved on 2026-12-03 and its checklist follows. Phase 4 was approved on 2026-12-06 and its checklist follows. Phase 5 was approved on 2026-12-07 and its checklist follows. Phase 6 is not approved. Do not start user testing without a new approval.
 
 1. Project virtual environment `.venv`, Python 3.12.6. Not the global interpreter.
 2. Direct packages: build123d, Gmsh, NumPy, meshio, and pytest, pinned in `backend/requirements.lock`. FastAPI, React, and a database were not added. SciPy and scikit-learn are present only because build123d depends on them. LoadCAD does not import them.
@@ -1524,9 +1542,19 @@ Phase 4 checklist, carried out on 2026-12-06:
 4. `TestClient` downloaded the 40 mm beam STEP file and results JSON recorded in section 9. `decision_metric` and `estimated_safety_factor` are null.
 5. Invalid direction, NaN, Infinity, a zero fillet, PLA, an unknown field, and a non-null search returned 422 without calling the runner.
 6. This file and `README.md` updated from that run and from `42 passed` in 22.42 s.
-7. Stop. Do not start Phase 5.
+7. Stop.
 
-Remaining gaps, none of which authorize Phase 5 by themselves:
+Phase 5 checklist, carried out on 2026-12-07:
+
+1. The preview file carries server nodal von Mises values, in MPa, for the outer corner triangles.
+2. The local page runs one job, orbits the solid, and shows the color scale, the stored peak, and the disclaimer.
+3. A sideways direction shows `request_invalid` and no plot.
+4. The before/after control stays hidden unless at least two iteration results are stored. This run had zero.
+5. The disclaimer fit a 390 CSS-pixel width and the desktop grid was two columns.
+6. This file and `README.md` updated from that run and from `50 passed` in 19.82 s.
+7. Stop. Do not start Phase 6.
+
+Remaining gaps, none of which authorize Phase 6 by themselves:
 
 - Bracket stress is still rising. `STRESS_RELATIVE_BAND` is unset on purpose. The Phase 3 winner rose from 32.8610925104241 MPa at 5 mm to 38.6490896067273 MPa at 2.5 mm.
 - The 1.25 mm aluminum bracket reaction is still short by 0.01222320739569227 N.
