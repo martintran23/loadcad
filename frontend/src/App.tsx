@@ -1,5 +1,6 @@
 import { useState } from "react";
 import {
+  API_URL,
   DISCLAIMER,
   type JobResults,
   type PreviewMesh,
@@ -28,6 +29,7 @@ export function App() {
   const [direction, setDirection] = useState("0, 0, -1");
   const [thickness, setThickness] = useState("5");
   const [fillet, setFillet] = useState("3");
+  const [jobId, setJobId] = useState<string | null>(null);
   const [stage, setStage] = useState("idle");
   const [failure, setFailure] = useState<string | null>(null);
   const [results, setResults] = useState<JobResults | null>(null);
@@ -36,6 +38,7 @@ export function App() {
 
   async function run() {
     setBusy(true);
+    setJobId(null);
     setFailure(null);
     setResults(null);
     setPreview(null);
@@ -80,6 +83,7 @@ export function App() {
               target_safety_factor: 2,
               search: null,
             });
+      setJobId(created.job_id);
       let status = created;
       while (status.status !== "completed" && status.status !== "failed") {
         setStage(status.status);
@@ -162,6 +166,12 @@ export function App() {
         <p className="text-sm">
           Status: <span data-testid="status">{stage}</span>
         </p>
+        {stage === "completed" && jobId ? (
+          <p className="flex gap-4 text-sm" data-testid="downloads">
+            <a href={`${API_URL}/jobs/${jobId}/artifacts/step`}>STEP file</a>
+            <a href={`${API_URL}/jobs/${jobId}/artifacts/results`}>Results JSON</a>
+          </p>
+        ) : null}
         {failure ? (
           <p className="text-sm" data-testid="failure-code">
             Failure code: {failure}
