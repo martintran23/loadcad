@@ -227,12 +227,35 @@ def build_bracket(spec: BracketSpec) -> BracketSolid:
     )
 
 
+# build123d defaults. Passed explicitly so the job can record the tessellation it used.
+STL_LINEAR_DEFLECTION_MM = 0.001
+STL_ANGULAR_TOLERANCE_RAD = 0.1
+
+
 def export_solid(shape: object, step_path: str, stl_path: str) -> None:
+    import json
     from pathlib import Path
 
     from build123d import Unit, export_step, export_stl
 
     export_step(shape, step_path, unit=Unit.MM)
-    export_stl(shape, stl_path)
-    if not Path(step_path).is_file() or not Path(stl_path).is_file():
+    export_stl(
+        shape,
+        stl_path,
+        tolerance=STL_LINEAR_DEFLECTION_MM,
+        angular_tolerance=STL_ANGULAR_TOLERANCE_RAD,
+        ascii_format=False,
+    )
+    step = Path(step_path)
+    stl = Path(stl_path)
+    if not step.is_file() or not stl.is_file():
         raise GeometryError("geometry_failed", "CAD export did not write both STEP and STL")
+    record = {
+        "step_unit": "mm",
+        "stl_coordinate_unit": "mm",
+        "stl_file_has_unit_field": False,
+        "stl_linear_deflection_mm": STL_LINEAR_DEFLECTION_MM,
+        "stl_angular_tolerance_rad": STL_ANGULAR_TOLERANCE_RAD,
+        "stl_format": "binary",
+    }
+    (stl.parent / "export.json").write_text(json.dumps(record, indent=2), encoding="utf-8")

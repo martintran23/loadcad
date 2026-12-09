@@ -167,9 +167,11 @@ export function App() {
           Status: <span data-testid="status">{stage}</span>
         </p>
         {stage === "completed" && jobId ? (
-          <p className="flex gap-4 text-sm" data-testid="downloads">
+          <p className="flex flex-wrap gap-4 text-sm" data-testid="downloads">
             <a href={`${API_URL}/jobs/${jobId}/artifacts/step`}>STEP file</a>
+            <a href={`${API_URL}/jobs/${jobId}/artifacts/stl`}>STL file (mm)</a>
             <a href={`${API_URL}/jobs/${jobId}/artifacts/results`}>Results JSON</a>
+            <a href={`${API_URL}/jobs/${jobId}/artifacts/summary`}>Results summary</a>
           </p>
         ) : null}
         {failure ? (

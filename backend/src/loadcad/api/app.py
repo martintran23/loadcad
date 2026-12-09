@@ -21,6 +21,7 @@ from loadcad.geometry.errors import GeometryError
 from loadcad.materials.cards import MaterialError, get_card
 from loadcad.paths import repo_root
 from loadcad.postprocess.preview import write_preview_mesh
+from loadcad.postprocess.summary import write_results_summary
 
 _default_app: FastAPI | None = None
 
@@ -129,7 +130,7 @@ def create_app(artifact_root: Path | None = None, db_path: Path | None = None) -
 
     @app.get("/jobs/{job_id}/artifacts/{kind}")
     def download(job_id: str, kind: str) -> FileResponse:
-        if kind not in {"step", "results", "preview"}:
+        if kind not in {"step", "stl", "results", "preview", "summary"}:
             raise HTTPException(status_code=404, detail="unknown artifact")
         row = _row(app, job_id)
         if row["status"] != "completed":
@@ -148,11 +149,28 @@ def create_app(artifact_root: Path | None = None, db_path: Path | None = None) -
                         status_code=404,
                         detail={"failure_code": "result_unreadable"},
                     ) from exc
+        elif kind == "summary":
+            path = (job_root / "results" / "summary.txt").resolve()
+            if not path.is_file():
+                try:
+                    write_results_summary(job_root, path)
+                except (OSError, ValueError, json.JSONDecodeError) as exc:
+                    raise HTTPException(
+                        status_code=404,
+                        detail={"failure_code": "result_unreadable"},
+                    ) from exc
         else:
             path = _artifact(job_root, str(row["part_family"]), kind).resolve()
         if not path.is_relative_to(job_root) or not path.is_file():
             raise HTTPException(status_code=404, detail="artifact is missing")
-        media = "application/step" if kind == "step" else "application/json"
+        if kind == "step":
+            media = "application/step"
+        elif kind == "stl":
+            media = "model/stl"
+        elif kind == "summary":
+            media = "text/plain"
+        else:
+            media = "application/json"
         return FileResponse(path, media_type=media, filename=path.name)
 
     return app
@@ -185,5 +203,6 @@ def _row(app: FastAPI, job_id: str):
 def _artifact(root: Path, part_family: str, kind: str) -> Path:
     if kind == "results":
         return root / "results" / "results.json"
-    name = "beam.step" if part_family == "rectangular_cantilever" else "bracket.step"
-    return root / "geometry" / name
+    suffix = "stl" if kind == "stl" else "step"
+    stem = "beam" if part_family == "rectangular_cantilever" else "bracket"
+    return root / "geometry" / f"{stem}.{suffix}"
