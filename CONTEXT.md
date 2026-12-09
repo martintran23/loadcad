@@ -4,10 +4,10 @@ Persistent source of truth for contributors and future Cursor Agent sessions.
 
 | | |
 | --- | --- |
-| Last updated | 2026-12-07 |
-| Current phase | 5 — local viewer, recorded. Pre-MVP |
+| Last updated | 2026-12-09 |
+| Current phase | 6 — STEP and STL export recorded. User sessions not run. Pre-MVP |
 | Implementation | FastAPI app under `backend/src/loadcad/api/` and the React viewer in `frontend/` |
-| Simulations run by this project | Phase 1 solves, the Phase 2 refinements, the Phase 3 search, the Phase 4 HTTP beam, and the Phase 5 viewer beam in section 9. Not a validated design method |
+| Simulations run by this project | Phase 1 solves, the Phase 2 refinements, the Phase 3 search, the Phase 4 HTTP beam, the Phase 5 viewer beam, and the Phase 6 bracket export in section 9. Not a validated design method |
 
 Read this file before changing architecture, dependencies, geometry, meshing, or solver behavior. Read [README.md](README.md) for the product summary. If a coding session discovers that this file is wrong, update it in the same session with the evidence, and label anything still unmeasured as an open question.
 
@@ -46,7 +46,7 @@ The planned product combines parametric CAD, automated meshing, linear finite-el
 
 ### Current phase
 
-Phase 0 was completed on 2026-11-22. Phase 1 was approved on 2026-11-23. Phase 2 was approved on 2026-11-24. Phase 3 was approved on 2026-12-03. Phase 4 was approved on 2026-12-06. Phase 5 was approved on 2026-12-07. All five are recorded in section 9. Phase 6 is not approved.
+Phase 0 was completed on 2026-11-22. Phase 1 was approved on 2026-11-23. Phase 2 was approved on 2026-11-24. Phase 3 was approved on 2026-12-03. Phase 4 was approved on 2026-12-06. Phase 5 was approved on 2026-12-07. Phase 6 was approved on 2026-12-09. Phases 0 through 5 are recorded in section 9. The Phase 6 export check is recorded there too. Supervised user sessions were not run. Phase 7 is not approved.
 
 ### Existing files
 
@@ -1348,6 +1348,24 @@ The colors are the stored nodal field on the outer corner triangles. They are no
 
 **Exit criteria:** STEP and STL from a test job open in at least one external CAD or slicer tool. Notes from the sessions are recorded, including misunderstandings of the safety factor. No participant data is invented.
 
+**Status:** The export check was recorded on 2026-12-09. Supervised sessions were not run. No participant notes, and no safety-factor misunderstandings, are recorded, because none were observed. Phase 7 is not approved.
+
+A completed job can be downloaded as STEP, binary STL, the results JSON, and `results/summary.txt`. The summary is built from the stored results and from `geometry/export.json`. It copies a stored safety factor when one exists and writes `not stored` when `decision_metric` is null. It does not divide an allowable by a stress. The STL file has no unit field. `export.json` records the STEP unit as mm, the STL coordinate unit as mm, linear deflection 0.001 mm, and angular tolerance 0.1 rad. Those two deflection numbers are the build123d arguments that were passed, not a measured chord error.
+
+The bracket job is `artifacts/phase6/bracket`, from `run_bracket` with `aluminum_6061_t6`, the Phase 1 geometry, force 100 N, direction `(0, 0, -1)`, and element size 5 mm. It finished `completed`. It stored 3968 nodes, 1934 elements, volume 17111.59295503332 mm³, peak displacement 0.10347511935372701 mm, nodal peak 19.853864631903914 MPa, pressure 0.0648921860994 MPa, loaded area 1541.0175864136068 mm², and relative balance error 0.00040519641560245965. The reaction sum was `[-0.00012474772989454143, -4.680216398469212e-05, 99.95948057750002]` N. `decision_metric` and `estimated_safety_factor` are null. Those counts, the peak, the displacement, the pressure, the area, the reaction sum, and the balance error match the stored Phase 2 aluminum row at 5 mm. This run's minimum SICN is 0.03564667313263445. The stored row's minimum SICN is 0.035646673132626865. This is not a new mesh study, and `mesh_converged` stays false.
+
+PrusaSlicer 2.9.7 opened both files. The console command was `prusa-slicer-console.exe --datadir artifacts/phase6/prusa-data --loglevel 2 --info`, once for `geometry/bracket.stl` and once for `geometry/bracket.step`. Both exited 0. The zip SHA256 is `5d4f395aeb6c344b300e0e1be37a0e1931622b642c3c3085eb19cdae211bc008`, the same digest as the GitHub `version_2.9.7` asset. The program is not a project dependency. It stays under gitignored `artifacts/`.
+
+The STL report was size 60 mm, 30 mm, 60 mm, minimum `(0, 0, 0)`, maximum `(60, 30, 60)`, 1164 facets, manifold yes, 1 part, volume 17111.759766. The STEP report was the same size and bounds, 676 facets, manifold yes, 1 part, volume 17112.062500. Those volumes are the numbers PrusaSlicer printed after its own tessellation. They are not a pass band against the CAD volume 17111.59295503332 mm³. No G-code was written.
+
+The page at `http://127.0.0.1:5173` ran the same 40 mm cantilever used in Phase 5. Job `84627379ad204ef29d9b19686efb5911` completed with the stored peak 22.87831838888783 MPa, 298 nodes, 121 elements, a null decision metric, and a null safety factor. The page showed links for the STEP file, `STL file (mm)`, the results JSON, and the results summary. The STL response was `model/stl`, 684 bytes, `attachment; filename="beam.stl"`. The summary named `solver/job.inp`, `solver/job.frd`, and `solver/job.dat`, and it said the safety factor was not stored. At 390 CSS pixels the download box was 358 by 56, from x 16 to 374, and the summary link wrapped onto a second line inside that box. Direction `(1, 0, 0)` then finished as `failed` with `Failure code: request_invalid`, no download links, and no canvas.
+
+On 2026-12-09, `.\.venv\Scripts\python.exe -m pytest backend\tests -o addopts= --tb=no -q` reported 53 passed and 1 warning in 7.47 s.
+
+#### What Phase 6 does not claim
+
+The slicer opening the files does not make the bracket manufacturable or safe. The summary does not add a safety factor to a single solve. No student or other participant used the page. Phase 7 is not approved.
+
 ### Phase 7: Deployment and early customer validation
 
 **Goal:** Decide whether any deployment is warranted.
@@ -1491,7 +1509,7 @@ Future agents working on this repository follow these rules.
 
 ## 13. Next Actions
 
-Phase 1 was approved on 2026-11-23 and the checklist below was carried out. Phase 2 was approved on 2026-11-24 and its checklist follows. Phase 3 was approved on 2026-12-03 and its checklist follows. Phase 4 was approved on 2026-12-06 and its checklist follows. Phase 5 was approved on 2026-12-07 and its checklist follows. Phase 6 is not approved. Do not start user testing without a new approval.
+Phase 1 was approved on 2026-11-23 and the checklist below was carried out. Phase 2 was approved on 2026-11-24 and its checklist follows. Phase 3 was approved on 2026-12-03 and its checklist follows. Phase 4 was approved on 2026-12-06 and its checklist follows. Phase 5 was approved on 2026-12-07 and its checklist follows. Phase 6 was approved on 2026-12-09. Its export checklist follows. Supervised sessions were not run. Do not invent participant notes. Phase 7 is not approved.
 
 1. Project virtual environment `.venv`, Python 3.12.6. Not the global interpreter.
 2. Direct packages: build123d, Gmsh, NumPy, meshio, and pytest, pinned in `backend/requirements.lock`. FastAPI, React, and a database were not added. SciPy and scikit-learn are present only because build123d depends on them. LoadCAD does not import them.
@@ -1554,7 +1572,18 @@ Phase 5 checklist, carried out on 2026-12-07:
 6. This file and `README.md` updated from that run and from `50 passed` in 19.82 s.
 7. Stop. Do not start Phase 6.
 
-Remaining gaps, none of which authorize Phase 6 by themselves:
+Phase 6 export checklist, carried out on 2026-12-09:
+
+1. A completed job downloads STEP, binary STL, results JSON, and a summary that names the stored solver files.
+2. The summary copies a null safety factor as `not stored`. A stored factor is copied and not recomputed.
+3. The Phase 1 aluminum bracket at 5 mm was exported and solved again. The nodal peak matches the stored Phase 2 row. The safety factor stays null.
+4. PrusaSlicer 2.9.7 opened that job's STEP file and STL file. The printed bounds are 60 mm by 30 mm by 60 mm.
+5. The local page showed the four links for the 40 mm beam, and a sideways direction removed them.
+6. This file and `README.md` updated from that run and from `53 passed` in 7.47 s.
+7. Supervised sessions were not run. No participant notes are recorded.
+8. Stop. Do not start Phase 7.
+
+Remaining gaps, none of which authorize Phase 7 by themselves:
 
 - Bracket stress is still rising. `STRESS_RELATIVE_BAND` is unset on purpose. The Phase 3 winner rose from 32.8610925104241 MPa at 5 mm to 38.6490896067273 MPa at 2.5 mm.
 - The 1.25 mm aluminum bracket reaction is still short by 0.01222320739569227 N.
@@ -1563,6 +1592,7 @@ Remaining gaps, none of which authorize Phase 6 by themselves:
 - PLA and PETG cannot be solved until a Poisson ratio for those products is cited.
 - The near-hole 1.25 mm mesh has minimum SICN 0.04338961420308473, and the Phase 3 8 mm by 4 mm mesh at 5 mm has minimum SICN 0.015485035313807186. No quality threshold rejected either.
 - `cadgmsh` was not tried. Direct STEP import remains the path that was run.
+- No supervised Phase 6 session was run. Participant notes were not invented.
 
 ## Source notes from Phase 0
 
