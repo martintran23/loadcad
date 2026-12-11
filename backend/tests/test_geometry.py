@@ -1,3 +1,4 @@
+import json
 import math
 from pathlib import Path
 
@@ -25,6 +26,13 @@ def test_bracket_envelope_fillet_and_step_units(tmp_path: Path):
     text = step.read_text(encoding="utf-8", errors="ignore")
     assert "MILLI" in text and "METRE" in text
     assert stl.stat().st_size > 0
+    export = json.loads((tmp_path / "export.json").read_text(encoding="utf-8"))
+    assert export["step_unit"] == "mm"
+    assert export["stl_coordinate_unit"] == "mm"
+    assert export["stl_file_has_unit_field"] is False
+    assert export["stl_linear_deflection_mm"] == 0.001
+    assert export["stl_angular_tolerance_rad"] == 0.1
+    assert export["stl_format"] == "binary"
 
 
 def test_hole_removes_about_two_cylinder_volumes():

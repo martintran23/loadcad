@@ -233,6 +233,53 @@ def test_preview_downloads_server_nodal_values(client, monkeypatch):
     assert results["disclaimer"].startswith("Simulated linear-elastic candidate")
 
 
+def test_completed_job_downloads_stl_and_a_summary_without_a_safety_factor(client, monkeypatch):
+    def write_files(root, spec=None):
+        paths = prepare_job(root)
+        (paths["geometry"] / "beam.stl").write_bytes(b"stl-bytes")
+        (paths["geometry"] / "export.json").write_text(
+            json.dumps(
+                {
+                    "step_unit": "mm",
+                    "stl_coordinate_unit": "mm",
+                    "stl_file_has_unit_field": False,
+                    "stl_linear_deflection_mm": 0.001,
+                    "stl_angular_tolerance_rad": 0.1,
+                }
+            ),
+            encoding="utf-8",
+        )
+        (paths["solver"] / "job.inp").write_text("*NODE\n", encoding="ascii")
+        write_json(
+            paths["results"] / "results.json",
+            result_record(
+                solver_status="completed",
+                max_nodal_von_mises_mpa=2.0,
+                element_size_mm=8.0,
+                material_note="Benchmark modulus only. Not an approved material card.",
+            ),
+        )
+
+    monkeypatch.setattr("loadcad.api.worker.run_beam", write_files)
+    job_id = client.post("/jobs/beam", json=_beam(notes="do not copy this note")).json()["job_id"]
+    assert _wait(client, job_id)["status"] == "completed"
+    stl = client.get(f"/jobs/{job_id}/artifacts/stl")
+    assert stl.status_code == 200
+    assert stl.headers["content-type"].startswith("model/stl")
+    assert stl.content == b"stl-bytes"
+    summary = client.get(f"/jobs/{job_id}/artifacts/summary")
+    assert summary.status_code == 200
+    text = summary.text
+    assert "Safety factor: not stored" in text
+    assert "Decision metric: not stored" in text
+    assert "Stored nodal peak, MPa: 2.0" in text
+    assert "solver/job.inp" in text
+    assert "geometry/beam.stl" in text
+    assert "The STL file has no unit field." in text
+    assert "do not copy this note" not in text
+    assert "Simulated linear-elastic candidate" in text
+
+
 def test_failed_job_does_not_return_a_plot(client, monkeypatch):
     def fail(root, spec=None):
         raise SolverFailure("solver_failed", "mesh rejected")
@@ -245,6 +292,8 @@ def test_failed_job_does_not_return_a_plot(client, monkeypatch):
     preview = client.get(f"/jobs/{job_id}/artifacts/preview")
     assert preview.status_code == 409
     assert preview.json()["detail"]["failure_code"] == "solver_failed"
+    assert client.get(f"/jobs/{job_id}/artifacts/stl").status_code == 409
+    assert client.get(f"/jobs/{job_id}/artifacts/summary").status_code == 409
 
 
 @ccx
