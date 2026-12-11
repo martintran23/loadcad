@@ -4,10 +4,10 @@ Persistent source of truth for contributors and future Cursor Agent sessions.
 
 | | |
 | --- | --- |
-| Last updated | 2026-12-09 |
-| Current phase | 6 — STEP and STL export recorded. User sessions not run. Pre-MVP |
+| Last updated | 2026-12-11 |
+| Current phase | 7 — local-only. No deployment and no license file. Pre-MVP |
 | Implementation | FastAPI app under `backend/src/loadcad/api/` and the React viewer in `frontend/` |
-| Simulations run by this project | Phase 1 solves, the Phase 2 refinements, the Phase 3 search, the Phase 4 HTTP beam, the Phase 5 viewer beam, and the Phase 6 bracket export in section 9. Not a validated design method |
+| Simulations run by this project | Phase 1 solves, the Phase 2 refinements, the Phase 3 search, the Phase 4 HTTP beam, the Phase 5 viewer beam, the Phase 6 bracket export, and the Phase 7 timed repeats in section 9. Not a validated design method |
 
 Read this file before changing architecture, dependencies, geometry, meshing, or solver behavior. Read [README.md](README.md) for the product summary. If a coding session discovers that this file is wrong, update it in the same session with the evidence, and label anything still unmeasured as an open question.
 
@@ -46,7 +46,7 @@ The planned product combines parametric CAD, automated meshing, linear finite-el
 
 ### Current phase
 
-Phase 0 was completed on 2026-11-22. Phase 1 was approved on 2026-11-23. Phase 2 was approved on 2026-11-24. Phase 3 was approved on 2026-12-03. Phase 4 was approved on 2026-12-06. Phase 5 was approved on 2026-12-07. Phase 6 was approved on 2026-12-09. Phases 0 through 5 are recorded in section 9. The Phase 6 export check is recorded there too. Supervised user sessions were not run. Phase 7 is not approved.
+Phase 0 was completed on 2026-11-22. Phase 1 was approved on 2026-11-23. Phase 2 was approved on 2026-11-24. Phase 3 was approved on 2026-12-03. Phase 4 was approved on 2026-12-06. Phase 5 was approved on 2026-12-07. Phase 6 was approved on 2026-12-09. Phase 7 was approved on 2026-12-11. Phases 0 through 5 are recorded in section 9. The Phase 6 export check and the Phase 7 local-only decision are recorded there too. Supervised user sessions were not run. No hosted service was created.
 
 ### Existing files
 
@@ -89,11 +89,11 @@ The repository path contains a space. Q9 was checked on 2026-11-23. A one-tet `c
 ### Unimplemented functionality
 
 - A mesh-converged stress result. The Phase 2 factor and the Phase 3 search are stored with `mesh_converged` false
-- HTTP API, database, web UI, authentication, and deployment
+- Authentication, and any hosted deployment. Phase 7 recorded local-only. The HTTP API, SQLite index, and local page already exist
 
 ### Known blockers
 
-1. The project license is unset, and GPL obligations from Gmsh and CalculiX constrain a future proprietary distribution. Q10 is still open.
+1. Q10 is answered for this phase as no distribution. The license file is still unset, and a later public or proprietary release would reopen the Gmsh question.
 2. No stress convergence band is adopted. The bracket nodal peak rose on the last refinement. See section 9.
 3. Prusament PLA and PETG have no cited Poisson ratio, so those cards cannot be solved.
 4. The bracket reaction is still short of the 100 N load after the quadratic-area change. The shortfall is smaller than in Phase 1 and is not closed.
@@ -934,7 +934,7 @@ SciPy optimizers are unnecessary for a two-variable grid. Revisit them only if t
 | Q7 | What mesh-convergence band is acceptable for that metric? | Answered 2026-11-24. No stress band is adopted. `mesh_converged` is false |
 | Q8 | Which cited numbers go into the first aluminum, PLA, and PETG cards? | Answered 2026-11-24. Cards are version 1 in `backend/src/loadcad/materials/cards.py`. Only aluminum is solvable |
 | Q9 | Does the user-profile space in `C:\Users\Martin Tran` break `ccx` or Gmsh if the job directory stays under the repository? | Answered 2026-11-23 for a box mesh and a one-tet solve. It did not break those runs |
-| Q10 | Project license, and is the Gmsh Python API acceptable for the intended distribution? | Before any proprietary release. Not a Phase 1 code blocker |
+| Q10 | Project license, and is the Gmsh Python API acceptable for the intended distribution? | Answered 2026-12-11 for the local-only decision. No `LICENSE` file. The Gmsh Python API stays the local mesher and is not accepted for a distributed release. A later release reopens this question |
 | Q11 | What minimum fillet radius still meshes with a stable stress result for the allowed thickness range? | Not established. Radius 0 is rejected before meshing. The only refined radius is 3 mm, and its stress did not flatten |
 | Q12 | Does a hole near the fillet make a face-exclusion stress metric unconservative? | Answered 2026-11-24 for one legal hole at the fillet clearance. Exclusion lowered the 2.5 mm nodal peak and left the 1.25 mm peaks unchanged. Exclusion was not adopted |
 
@@ -1372,6 +1372,31 @@ The slicer opening the files does not make the bracket manufacturable or safe. T
 
 **Exit criteria:** A machine size is chosen from measured solve time and memory. The license question Q10 is answered before distribution. Free-tier hosting is used only if a measured job fits its CPU, disk, and process limits. Otherwise the documented outcome may be "local-only."
 
+**Status:** Recorded on 2026-12-11. The outcome is local-only. No account was created and no service was deployed. No customer was observed.
+
+The chosen machine is the workstation that ran the jobs: Micro-Star International MS-7D25, 12th Gen Intel Core i7-12700K, 12 cores, 20 logical processors, and 16942747648 bytes of RAM. `psutil` 7.2.2 sampled the process tree every 0.05 s. The peaks below are the maximum samples, not a continuous trace. `ccx` still runs with `OMP_NUM_THREADS=1`.
+
+The aluminum bracket used the Phase 1 geometry, 100 N, direction `(0, 0, -1)`, and element size 5 mm. Wall time was 18.401571800000966 s. The Python peak working set was 456278016 bytes, the `ccx` peak was 61546496 bytes, and the largest simultaneous process-tree sample was 458448896 bytes. Python CPU time was 6.921875 s and `ccx` CPU time was 0.296875 s. The job directory was 2944978 bytes. The stored result again has 3968 nodes, 1934 elements, nodal peak 19.853864631903914 MPa, a null decision metric, and a null safety factor. That matches the Phase 6 row. It is not a new stress study.
+
+The 40 mm beam, 100 N, element size 8 mm, took 11.029049100005068 s. Its Python peak working set was 433635328 bytes, its `ccx` peak was 8253440 bytes, and the largest simultaneous sample was 433635328 bytes. Python CPU time was 5.84375 s and `ccx` CPU time was 0.03125 s. The job directory was 224555 bytes. The stored result again has 298 nodes, 121 elements, nodal peak 22.87831838888783 MPa, and a null safety factor.
+
+The environment that produced those runs is larger than the job directory. `.venv` is 882318472 bytes. `tools/calculix` is 149125936 bytes. `frontend/node_modules` is 283493231 bytes.
+
+Pages read on 2026-12-11, and not deployed to:
+
+- Render's compute-plan table lists the free web-service plan as 0.1 CPU and 512 MB. The free-instance page says a free web service spins down after 15 minutes without inbound traffic, loses local filesystem changes when it spins down, and cannot attach a persistent disk. The bracket's largest sampled working set, 458448896 bytes, is under 512×10^6 and under 512×2^20. The free plan still does not keep the job directory.
+- Railway's free-plan page gives each service up to 1 vCPU and 0.5 GB RAM, one 0.5 GB volume, and says container services sleep after 5 to 10 minutes without outbound traffic. `.venv` at 882318472 bytes is larger than 0.5×10^9 and larger than 0.5×2^30.
+- PythonAnywhere's free-account page lists 100 CPU seconds, 512 MiB of disk, and one web app that expires after a month. The bracket used 6.921875 + 0.296875 CPU seconds, which is under 100. The disk limit is 536870912 bytes. `.venv` alone is 882318472 bytes.
+- Fly.io's pricing page says a new account gets $1 of credit with no card. The cheapest always-on Machine on that page is `shared-cpu-1x` with 256 MB RAM at $2.19 per 30 days. The bracket sample, 458448896 bytes, is larger than 256×10^6 and larger than 256×2^20.
+
+No free-tier host in that set both held the measured working set and kept the job files. The documented outcome is local-only.
+
+Q10 is answered for that outcome. There is no distribution, so no `LICENSE` file is added. The Gmsh Python API remains the local mesher. It is not accepted for a distributed release. CalculiX remains a separate unmodified process. A later public or proprietary release reopens Q10.
+
+#### What Phase 7 does not claim
+
+Local-only is a hosting decision. It does not make the stress result mesh-converged, certified, or checked by a customer. The 0.05 s samples can miss a shorter memory spike. No phase after this one is defined.
+
 ## 10. Testing and Validation Strategy
 
 Tests are added in the phase that creates the behavior. Phase 0 has no test suite. A test that is skipped because a solver is missing must say so. It must not be reported as a pass, and a mocked `ccx` must not be described as a structural validation.
@@ -1509,7 +1534,7 @@ Future agents working on this repository follow these rules.
 
 ## 13. Next Actions
 
-Phase 1 was approved on 2026-11-23 and the checklist below was carried out. Phase 2 was approved on 2026-11-24 and its checklist follows. Phase 3 was approved on 2026-12-03 and its checklist follows. Phase 4 was approved on 2026-12-06 and its checklist follows. Phase 5 was approved on 2026-12-07 and its checklist follows. Phase 6 was approved on 2026-12-09. Its export checklist follows. Supervised sessions were not run. Do not invent participant notes. Phase 7 is not approved.
+Phase 1 was approved on 2026-11-23 and the checklist below was carried out. Phase 2 was approved on 2026-11-24 and its checklist follows. Phase 3 was approved on 2026-12-03 and its checklist follows. Phase 4 was approved on 2026-12-06 and its checklist follows. Phase 5 was approved on 2026-12-07 and its checklist follows. Phase 6 was approved on 2026-12-09. Its export checklist follows. Supervised sessions were not run. Do not invent participant notes. Phase 7 was approved on 2026-12-11. Its decision is local-only.
 
 1. Project virtual environment `.venv`, Python 3.12.6. Not the global interpreter.
 2. Direct packages: build123d, Gmsh, NumPy, meshio, and pytest, pinned in `backend/requirements.lock`. FastAPI, React, and a database were not added. SciPy and scikit-learn are present only because build123d depends on them. LoadCAD does not import them.
@@ -1583,12 +1608,21 @@ Phase 6 export checklist, carried out on 2026-12-09:
 7. Supervised sessions were not run. No participant notes are recorded.
 8. Stop. Do not start Phase 7.
 
-Remaining gaps, none of which authorize Phase 7 by themselves:
+Phase 7 checklist, carried out on 2026-12-11:
+
+1. The aluminum bracket and the 40 mm beam were timed on this workstation. The bracket wall time was 18.401571800000966 s and its largest sampled process tree was 458448896 bytes.
+2. The chosen machine is this workstation: 16942747648 bytes of RAM, i7-12700K.
+3. Render, Railway, PythonAnywhere, and Fly.io pages were read. No free tier both held that working set and kept the job files. Nothing was deployed.
+4. Q10 is answered as no distribution. No `LICENSE` file was added.
+5. This file and `README.md` updated from those measurements.
+6. Stop. No later phase is defined.
+
+Remaining gaps:
 
 - Bracket stress is still rising. `STRESS_RELATIVE_BAND` is unset on purpose. The Phase 3 winner rose from 32.8610925104241 MPa at 5 mm to 38.6490896067273 MPa at 2.5 mm.
 - The 1.25 mm aluminum bracket reaction is still short by 0.01222320739569227 N.
 - Q11 has no minimum fillet for stable stress. Radii 0, 2, 3, and 4 mm were exercised. Radius 0 is rejected. The positive radii did not flatten.
-- Q10, the project license and the Gmsh distribution question, is still open.
+- Q10 is closed only for the local-only decision. A public or proprietary release still needs a license and a Gmsh distribution choice.
 - PLA and PETG cannot be solved until a Poisson ratio for those products is cited.
 - The near-hole 1.25 mm mesh has minimum SICN 0.04338961420308473, and the Phase 3 8 mm by 4 mm mesh at 5 mm has minimum SICN 0.015485035313807186. No quality threshold rejected either.
 - `cadgmsh` was not tried. Direct STEP import remains the path that was run.

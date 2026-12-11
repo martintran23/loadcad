@@ -2,9 +2,9 @@
 
 **Describe what a part needs to withstand. LoadCAD designs and simulates it.**
 
-**Status: pre-MVP. Phase 6 can download STEP and STL from a local job. Supervised user sessions have not been run.**
+**Status: pre-MVP. Phase 7 keeps LoadCAD on this workstation. Nothing was deployed, and no license file was added.**
 
-A project virtual environment can build one filleted L-bracket and one rectangular cantilever, mesh them at more than one size, run CalculiX, and compare a few thickness and fillet samples. Phase 4 adds a localhost API for one beam or one bracket solve. Phase 5 adds a local page that colors the server's nodal von Mises field. Phase 6 adds STEP, STL, and a results summary that points at the stored solver files. The summary does not invent a safety factor. The measured export is the 5 mm aluminum bracket in [CONTEXT.md](CONTEXT.md), opened in PrusaSlicer 2.9.7. The numbers are in that file. The search stores an estimated safety factor for the unfiltered nodal peak. That factor is not mesh-converged, the cited aluminum yield is marked not for design, and the result is the best sample that was run. A single API solve does not add a safety factor. It is not a certification and not a validated design method.
+A project virtual environment can build one filleted L-bracket and one rectangular cantilever, mesh them at more than one size, run CalculiX, and compare a few thickness and fillet samples. Phase 4 adds a localhost API for one beam or one bracket solve. Phase 5 adds a local page that colors the server's nodal von Mises field. Phase 6 adds STEP, STL, and a results summary that points at the stored solver files. The summary does not invent a safety factor. The measured export is the 5 mm aluminum bracket in [CONTEXT.md](CONTEXT.md), opened in PrusaSlicer 2.9.7. Phase 7 timed that bracket again, at 18.401571800000966 s with a sampled process-tree peak of 458448896 bytes, and left the program local-only. The numbers are in that file. The search stores an estimated safety factor for the unfiltered nodal peak. That factor is not mesh-converged, the cited aluminum yield is marked not for design, and the result is the best sample that was run. A single API solve does not add a safety factor. It is not a certification and not a validated design method.
 
 The engineering source of truth for contributors and future coding sessions is [CONTEXT.md](CONTEXT.md). This README explains the product and the planned architecture. Where the two files disagree, `CONTEXT.md` wins until both are updated together.
 
@@ -193,13 +193,13 @@ Every future result screen and report needs to stay compatible with the followin
 
 | Item | State |
 | --- | --- |
-| Phase | 6 export recorded. Pre-MVP. Supervised sessions have not been run |
+| Phase | 7 recorded. Pre-MVP. Local-only. No hosted service and no license file |
 | Application source | `backend/` pipeline, `backend/src/loadcad/api/`, and `frontend/` |
 | Dependencies | Project virtual environment and `backend/requirements.lock`. Viewer pins in `frontend/package-lock.json`. CalculiX binary under `tools/calculix/` |
 | CAD, mesh, or FEA runs | Phase 1 jobs under `artifacts/phase1/`. Phase 2 refinements under `artifacts/phase2/`. Phase 3 search under `artifacts/phase3/`, with the tables in `backend/studies/`. The Phase 4 and Phase 5 beams are the 40 mm HTTP proof in `CONTEXT.md`. The Phase 6 bracket export is recorded there too. Safety factors are unconverged, and a single solve stores none |
 | Tests | 53 passed on 2026-12-09, in 7.47 s, including the Phase 1 solver runs, the failure cases, the stored studies, and one HTTP beam download |
-| Hosted service | None |
-| License | Not selected |
+| Hosted service | None. Phase 7 compared the measured job with published free-tier limits and did not deploy |
+| License | Not selected. Q10 is answered only as no distribution |
 
 Observed on the development machine during Phase 0: Windows, Python 3.12.6, Git 2.45.1, and a repository on `main` with no commits before these documents. `ccx` and `gmsh` were not on `PATH`. `build123d` was not importable. NumPy, SciPy, FastAPI, and Pydantic happened to be importable from the system interpreter. That does not create a project environment, and Phase 1 should not install into that global interpreter.
 
@@ -214,7 +214,7 @@ Observed on the development machine during Phase 0: Windows, Python 3.12.6, Git 
 | 4 | FastAPI job orchestration and a SQLite index | Recorded on 2026-12-06. Localhost only. A single solve has no safety factor |
 | 5 | React and Three.js geometry and stress view | Recorded on 2026-12-07. Localhost only. The page does not invent a safety factor |
 | 6 | Export polish and supervised user testing | Export recorded on 2026-12-09. Sessions have not been run |
-| 7 | Deployment and early customer validation | A local benchmark and a chosen license exist |
+| 7 | Deployment and early customer validation | Recorded on 2026-12-11. Local-only. No customer was observed |
 
 Phases are sequential on purpose. A web interface before a verified solver path would display untrusted numbers.
 
@@ -232,7 +232,7 @@ Initial development stays on free and open-source tools, run locally:
 - No paid solver and no cloud analysis queue
 - No hosted database tier used as a substitute for a solver
 
-Free application-hosting tiers are a poor fit for finite-element work. They are often small, short-lived, or asleep, and a free database tier does not supply the CPU or the working disk a mesh solve needs. Hosting decisions wait until the local pipeline is proven and a real deployment requirement exists.
+Phase 7 measured one bracket and one beam on this workstation and compared those numbers with the Render, Railway, PythonAnywhere, and Fly.io pages cited in `CONTEXT.md`. No free tier both held the sampled working set and kept the job files. The recorded outcome is local-only.
 
 ## Future vision
 
@@ -268,4 +268,4 @@ Running an unmodified GPL program as a separate process is the planned engineeri
 
 ## Further reading
 
-[CONTEXT.md](CONTEXT.md) contains the unit system, coordinate conventions, data models, solver pipeline, architecture decisions, test strategy, risks, and the Phase 1 through Phase 6 records. The Phase 6 user sessions are still open.
+[CONTEXT.md](CONTEXT.md) contains the unit system, coordinate conventions, data models, solver pipeline, architecture decisions, test strategy, risks, and the Phase 1 through Phase 7 records. The Phase 6 user sessions are still open. Phase 7 did not deploy the program.
